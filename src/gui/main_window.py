@@ -13,15 +13,11 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtGui import QFont, QIcon
 
-# إضافة مسار المشروع
-project_root = Path(__file__).parent.parent
-sys.path.insert(0, str(project_root))
-
-from src.core.config import Config
-from src.core.file_handler import FileHandler
-from src.core.ai_engine import AIEngine
-from src.core.rag_engine import RAGEngine
-from src.core.classifier import DocumentClassifier
+from ..core.config import Config
+from ..core.file_handler import FileHandler
+from ..core.ai_engine import AIEngine
+from ..core.rag_engine import RAGEngine
+from ..core.classifier import DocumentClassifier
 
 
 class WorkerThread(QThread):

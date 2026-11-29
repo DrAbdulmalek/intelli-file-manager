@@ -51,8 +51,6 @@ class RAGEngine:
         except Exception as e:
             logger.warning(f"فشل تهيئة دالة التضمين: {e}")
             self._embedding_function = None
-        except Exception as e:
-            logger.error(f"خطأ في تهيئة ChromaDB: {e}")
 
     def ingest_file(self, filepath: str, chunk_size: int = 500) -> int:
         """استيعاب ملف في قاعدة المعرفة"""
@@ -84,6 +82,50 @@ class RAGEngine:
         except Exception as e:
             logger.error(f"خطأ في استيعاب {filepath}: {e}")
             return 0
+
+    def index_documents(self, filepaths: List[str], chunk_size: int = 500) -> int:
+        """فهرسة قائمة ملفات في قاعدة المعرفة (اسم شائع لـ ingest_file)"""
+        total = 0
+        for fp in filepaths:
+            total += self.ingest_file(fp, chunk_size=chunk_size)
+        return total
+
+    def semantic_search(self, query: str, top_k: int = 5) -> List[dict]:
+        """بحث دلالي يعيد قائمة نتائج تحتوي على اسم الملف والتشابه والمحتوى"""
+        if not self._client:
+            return []
+
+        results: List[dict] = []
+        try:
+            for collection_name in self._list_collection_names():
+                try:
+                    collection = self._client.get_collection(collection_name)
+                    count = collection.count()
+                    if count == 0:
+                        continue
+                    res = collection.query(
+                        query_texts=[query],
+                        n_results=min(top_k, count),
+                    )
+                    docs = res.get("documents", [[]])[0]
+                    metas = res.get("metadatas", [[]])[0]
+                    dists = res.get("distances", [[]])[0]
+                    for doc, meta, dist in zip(docs, metas, dists):
+                        source = Path(meta.get("source", "")).name if meta else "Unknown"
+                        results.append({
+                            "file_name": source,
+                            "path": meta.get("source", "") if meta else "",
+                            "content": doc,
+                            "similarity": max(0.0, 1.0 - float(dist)),
+                        })
+                except Exception:
+                    continue
+
+            results.sort(key=lambda r: r["similarity"], reverse=True)
+            return results[:top_k]
+        except Exception as e:
+            logger.error(f"خطأ في البحث الدلالي: {e}")
+            return results
 
     def query(self, question: str, n_results: int = 5) -> str:
         """البحث عن إجابة لسؤال"""

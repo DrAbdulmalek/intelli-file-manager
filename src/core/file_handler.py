@@ -138,6 +138,33 @@ class FileHandler:
                 logger.info(f"تم إنشاء مجلد: {cat}")
         return created
 
+    def scan_directory(self, directory: str) -> List[dict]:
+        """مسح مجلد وإرجاع معلومات جميع الملفات فيه"""
+        results: List[dict] = []
+        dir_path = Path(directory)
+        if not dir_path.is_dir():
+            logger.error(f"المجلد غير موجود: {directory}")
+            return results
+
+        for item in dir_path.rglob("*"):
+            if item.is_file() and not item.name.startswith("."):
+                try:
+                    stat = item.stat()
+                    results.append({
+                        "name": item.name,
+                        "path": str(item),
+                        "type": item.suffix.lstrip(".").lower() or "unknown",
+                        "extension": item.suffix.lower(),
+                        "category": self.config.get_category(item.suffix.lower()),
+                        "size": stat.st_size,
+                        "modified": stat.st_mtime,
+                    })
+                except Exception as e:
+                    logger.debug(f"خطأ في قراءة {item}: {e}")
+
+        logger.info(f"تم العثور على {len(results)} ملف في {directory}")
+        return results
+
     def get_file_info(self, filepath: str) -> dict:
         """معلومات الملف التفصيلية"""
         path = Path(filepath)

@@ -1,5 +1,6 @@
 """المنظم الاستباقي - يتعلم من سلوك المستخدم"""
 import json
+import time
 import logging
 from pathlib import Path
 from typing import Dict, Optional, Tuple
@@ -36,7 +37,7 @@ class PredictiveOrganizer:
             "name": name,
             "category": category,
             "size": size,
-            "timestamp": __import__("time").time(),
+            "timestamp": time.time(),
         })
 
         # تحديث التوقعات
