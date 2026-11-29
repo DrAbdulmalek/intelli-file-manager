@@ -70,6 +70,17 @@
         "F006"
       ],
       "acceptance": "pytest tests/unit خضراء (820 passed, 1 skipped — صفر انحدار عن أساس 797)؛ DRY_RUN عبر env يمنع التنفيذ فعليًا؛ batch_too_large وprotected_path يعيدان JSON عربي بعقد موحد مع request_id؛ المعالج العام يحوّل الانهيار إلى 500 JSON لا traceback"
+    },
+    {
+      "id": "F008",
+      "title": "نقاط نهاية كشف التكرارات عبر API (الجزء 5.2): scan + preview-deletion + export-csv",
+      "status": "done",
+      "priority": "high",
+      "depends_on": [
+        "F006",
+        "F007"
+      ],
+      "acceptance": "pytest tests/unit خضراء (830 passed, 1 skipped — صفر انحدار عن أساس 820)؛ الثلاث نقاط قراءة فقط والتنفيذ يمر حصريًا عبر /api/rules/apply وundo-batch؛ CSV بترميز utf-8-sig مع عمود keep؛ أول تغطية اختبارية لـ DuplicateDetector"
     }
   ]
 }

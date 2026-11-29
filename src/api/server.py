@@ -25,7 +25,9 @@ Privacy-first: all processing is local, no data leaves the device.
 
 from __future__ import annotations
 
+import csv
 import hmac
+import io
 import logging
 import os
 import re
@@ -36,7 +38,7 @@ from typing import Any, Optional
 
 from fastapi import Depends, FastAPI, File, HTTPException, Header, Query, Request, Security, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 
@@ -200,6 +202,20 @@ class RulesApplyRequest(RulesDryRunRequest):
 class RulesUndoRequest(BaseModel):
     batch_id: str = Field(..., description="معرّف الدفعة المُعاد من استجابة apply")
     undo_log_path: str = Field(..., description="نفس مسار سجل التراجع المستخدم عند apply")
+
+# --- Duplicates (كشف التكرارات — الجزء 5.2) ----------------------------
+
+class DuplicatesScanRequest(BaseModel):
+    folder_path: str = Field(..., description="المجلد المراد فحصه")
+    recursive: bool = Field(True, description="فحص المجلدات الفرعية")
+    similarity_threshold: float = Field(
+        0.92, ge=0.0, le=1.0,
+        description="عتبة تشابه الـ embedding لاعتبار ملفين متشابهين")
+
+class DuplicatesPreviewRequest(DuplicatesScanRequest):
+    flag_redundant: bool = Field(
+        False,
+        description="True = أضف delete_flag للنسخ الزائدة في الخطة (الحذف يظل يحتاج confirm_destructive عند apply)")
 
 # --- Training snippets (قصاصات قابلة للتدريب) --------------------------
 
@@ -682,6 +698,102 @@ def create_app() -> FastAPI:
         log = UndoLog(str(undo_path))
         log.load()
         return log.rollback_batch(req.batch_id)
+
+    # -------------------------------------------------------------------
+    # Duplicates — نقاط نهاية كشف التكرار (الجزء 5.2) — قراءة فقط
+    # التنفيذ الفعلي للحذف يمر حصريًا عبر /api/rules/apply (خط المراجعة والتراجع)
+    # -------------------------------------------------------------------
+
+    def _duplicates_report(folder_path: str, recursive: bool,
+                           similarity_threshold: float):
+        """مسح مجلد وبناء تقرير تكرار — مشترك بين النقاط الثلاث"""
+        from src.core.duplicate_detector import DuplicateDetector
+        from src.core.file_inventory import FileInventory
+
+        directory = _validate_path(folder_path)
+        records = list(FileInventory().scan(str(directory), recursive=recursive))
+        report = DuplicateDetector(
+            similarity_threshold=similarity_threshold
+        ).detect(records)
+        return records, report
+
+    @_app.post("/api/duplicates/scan")
+    async def duplicates_scan(req: DuplicatesScanRequest,
+                              _auth: str = Depends(_verify_api_key)):
+        _, report = _duplicates_report(
+            req.folder_path, req.recursive, req.similarity_threshold)
+        return {"summary": report.summary(), "report": report.to_dict()}
+
+    @_app.post("/api/duplicates/preview-deletion")
+    async def duplicates_preview_deletion(req: DuplicatesPreviewRequest,
+                                          _auth: str = Depends(_verify_api_key)):
+        from src.core.duplicate_detector import DuplicateDetector
+        from src.core.rule_engine import RuleEngine
+
+        records, report = _duplicates_report(
+            req.folder_path, req.recursive, req.similarity_threshold)
+        # Ruleset مركّب: قاعدة احتفاظ (tag keep) + قاعدة زائدة (tag redundant
+        # وdelete_flag عند flag_redundant) — dry_run فقط، لا يلمس القرص
+        ruleset = DuplicateDetector.build_duplicate_ruleset(
+            report, flag_redundant=req.flag_redundant)
+        plan = RuleEngine(ruleset).dry_run(records)
+        return {
+            "summary": report.summary(),
+            "ruleset_name": ruleset.name,
+            "plan": plan.to_dict(),
+            "note": ("المقترحات للمراجعة فقط — التنفيذ عبر /api/rules/apply "
+                     "مع approved_files، والحذف يحتاج confirm_destructive=true، "
+                     "والتراجع عبر /api/rules/undo-batch"),
+        }
+
+    @_app.get("/api/duplicates/export-csv")
+    async def duplicates_export_csv(
+        folder_path: str = Query(..., description="المجلد المراد فحصه"),
+        recursive: bool = Query(True),
+        similarity_threshold: float = Query(0.92, ge=0.0, le=1.0),
+        _auth: str = Depends(_verify_api_key),
+    ):
+        from datetime import datetime
+
+        _, report = _duplicates_report(
+            folder_path, recursive, similarity_threshold)
+        rd = report.to_dict()
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow(["group_type", "group_index", "signature", "similarity",
+                         "keep", "file_path", "file_name", "file_size", "sha256"])
+        for kind, label in (("exact_groups", "exact"), ("near_groups", "near")):
+            for idx, group in enumerate(rd[kind]):
+                # نفس منطق suggested_keep: الأكبر حجمًا ثم الأبجدية للتعادل
+                keep = max(
+                    group["files"],
+                    key=lambda f: (f["file_size"], f["file_name"] or ""),
+                    default=None,
+                )
+                keep_path = keep["file_path"] if keep else ""
+                for f in group["files"]:
+                    writer.writerow([
+                        label,
+                        idx,
+                        (group["signature"] or "")[:16],
+                        group["similarity"],
+                        "yes" if f["file_path"] == keep_path else "no",
+                        f["file_path"],
+                        f["file_name"],
+                        f["file_size"],
+                        (f["sha256_hash"] or "")[:16],
+                    ])
+        # BOM (\ufeff) كي تعرض العربية واسم الملفات بشكل صحيح في Excel
+        csv_text = "\ufeff" + buf.getvalue()
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        return Response(
+            content=csv_text.encode("utf-8"),
+            media_type="text/csv; charset=utf-8",
+            headers={
+                "Content-Disposition":
+                    f'attachment; filename="duplicates_{stamp}.csv"'
+            },
+        )
 
     # -------------------------------------------------------------------
     # File Copilot (RAG Chat)
