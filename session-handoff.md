@@ -1,29 +1,47 @@
 # Session Handoff — intelli-file-manager
 
-> يُعاد توليده في نهاية كل جلسة بواسطة `scripts/session-handoff.py` — يُستبدل، لا يُضاف.
-> هذا هو التسليم الافتتاحي (يدوي) لجلسة التبنّي.
-
-**التاريخ**: 2026-10-05
-**الفرع**: `feat/harness-engineering` (من `main`) — PR مسودة بانتظار مراجعة المالك
-**آخر وسم**: (كما هو — لم يُضَف وسم في جلسة التبنّي)
+**التاريخ**: 2026-11-29 21:15 UTC
+**الفرع**: `main` @ `82e3e49`
+**آخر وسم**: `post-merge-clean-state-2026-11-21`
 
 ## 📝 ملاحظة الجلسة
 
-تبنّي Harness Engineering v2.0: العقد + البوابات + الحالة + الذاكرة.
-الملفات المضافة جديدة بالكامل ولا تمس أي كود قائم. البوابة المعتمدة هنا:
-`python3 -m pytest tests/unit -q` → الاختبارات الوحدوية خضراء.
+F006: شروط محتوى واعية (content_keywords مقابل document_text) + مسارات API للقواعد (dry-run/apply/undo-batch). 15 اختبارًا جديدًا؛ البوابة 797 passed, 1 skipped — صفر انحدار؛ ruff نظيف؛ verify.sh أخضر.
 
 ## 📊 حالة التحقق
 
-| الفحص | النتيجة |
-|-------|---------|
-| `bash -n init.sh` | ✅ |
-| `bash -n scripts/verify.sh` | ✅ |
-| `python3 -m py_compile scripts/session-handoff.py` | ✅ |
-| `python3 -m py_compile scripts/test_mem0_memory.py` | ✅ |
-| فحص أسرار (verify.sh) | ✅ لا أسرار متتبعة |
-| بوابة الاختبارات الكاملة | ⏳ تعمل عبر ./init.sh وCI في بيئة كاملة |
+| الفحص | النتيجة | المخرج |
+|-------|---------|--------|
+| pytest-unit | ✅ | `tests/unit/test_voice_controller.py ..........................           [100%]
+
+===================` |
+
+## 🔨 آخر الالتزامات
+
+- `82e3e49 fix(mcp): keep file payloads out of feedback storage (#90)`
+- `1077e5f chore(deps): update plotly requirement from >=5.18.0 to >=7.1.0 (#86)`
+- `dc3020b chore(deps): update pytesseract requirement from >=0.3.10 to >=0.3.13 (#85)`
+- `d4694c6 chore(deps): update ollama requirement from >=0.1.0 to >=0.6.3 (#84)`
+- `f577a2c chore(deps): update watchdog requirement from >=3.0.0 to >=6.0.0 (#83)`
+
+## ⚠️ تغييرات غير ملتزمة
+
+```
+M ROADMAP.md
+ M feature_list.json
+ M memory/decisions.md
+ M progress.md
+ D session-handoff.md
+ M src/api/server.py
+ M src/core/rule_engine.py
+ M src/core/rule_schemas.py
+?? tests/unit/test_content_aware_rules.py
+```
 
 ## ➡️ الخطوة التالية
 
-مراجعة المالك لهذا PR؛ ثم F004 (بوابة منع الاستيراد المباشر). — وبعدها فعّل Mem0 (F002) واربط pre-push (F003) من feature_list.json.
+توحيد مستخرجات النص الأربع في وحدة واحدة (refactor)؛ ثم F004 بوابة منع الاستيراد المباشر لمحركات OCR.
+
+---
+
+*تم توليد هذا الملف بواسطة `scripts/session-handoff.py` — يُستبدل في كل جلسة؛ السجل الكامل في progress.md وMem0.*

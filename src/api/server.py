@@ -169,6 +169,30 @@ class CopilotMessage(BaseModel):
     message: str = Field(..., min_length=1, description="رسالة المستخدم")
     conversation_id: Optional[str] = Field(None, description="معرف المحادثة")
 
+# --- Rule Engine (شروط المحتوى + dry-run/apply/undo) ---------------------
+
+class RulesDryRunRequest(BaseModel):
+    folder_path: str = Field(..., description="المجلد المطلوب مسحه")
+    rules: list[dict] = Field(..., description="قواعد بصيغة dict (تُمرَّر إلى Rule.from_dict)")
+    ruleset_name: str = Field("api-ruleset", description="اسم مجموعة القواعد")
+    recursive: bool = Field(True, description="مسح المجلدات الفرعية أيضًا")
+
+class RulesApplyRequest(RulesDryRunRequest):
+    approved_files: Optional[list[str]] = Field(
+        None,
+        description="المسارات الموافق عليها فقط (المراجعة قبل التنفيذ)؛ None = تنفيذ كل المقترحات",
+    )
+    undo_log_path: Optional[str] = Field(
+        None, description="مسار سجل التراجع JSON (يجب أن يكون داخل المجلدات المسموحة)"
+    )
+    confirm_destructive: bool = Field(
+        False, description="الإجراءات التدميرية (delete_flag) تحتاج تأكيدًا صريحًا"
+    )
+
+class RulesUndoRequest(BaseModel):
+    batch_id: str = Field(..., description="معرّف الدفعة المُعاد من استجابة apply")
+    undo_log_path: str = Field(..., description="نفس مسار سجل التراجع المستخدم عند apply")
+
 # --- Training snippets (قصاصات قابلة للتدريب) --------------------------
 
 class BBoxModel(BaseModel):
@@ -546,6 +570,93 @@ def create_app() -> FastAPI:
         # Security: validate directory
         _validate_path(directory)
         return tagger.get_all_tags(directory)
+
+    # -------------------------------------------------------------------
+    # Rule Engine: dry-run → apply → undo-batch
+    # قواعد واعية بالمحتوى (content_keywords مقابل document_text)
+    # -------------------------------------------------------------------
+
+    def _ruleset_from_request(req: "RulesDryRunRequest"):
+        from src.core.rule_schemas import Rule, Ruleset
+        if not req.rules:
+            raise HTTPException(400, "لا توجد قواعد — مرّر قائمة rules")
+        rules = []
+        for i, r in enumerate(req.rules):
+            try:
+                rules.append(Rule.from_dict(r))
+            except Exception as exc:
+                raise HTTPException(400, f"قاعدة #{i} غير صالحة: {exc}")
+        return Ruleset(name=req.ruleset_name, description="via API", rules=rules)
+
+    @_app.post("/api/rules/dry-run")
+    async def rules_dry_run(req: RulesDryRunRequest, _auth: str = Depends(_verify_api_key)):
+        from src.core.file_inventory import FileInventory
+        from src.core.rule_engine import RuleEngine
+
+        directory = _validate_path(req.folder_path)
+        ruleset = _ruleset_from_request(req)
+        if not ruleset.enabled_rules:
+            raise HTTPException(400, "لا توجد قواعد مفعّلة")
+        inventory = FileInventory()
+        records = list(inventory.scan(str(directory), recursive=req.recursive))
+        plan = RuleEngine(ruleset).dry_run(records, base_dir=str(directory))
+        return {"total_records": len(records), "plan": plan.to_dict()}
+
+    @_app.post("/api/rules/apply")
+    async def rules_apply(req: RulesApplyRequest, _auth: str = Depends(_verify_api_key)):
+        from datetime import datetime
+
+        from src.core.file_inventory import FileInventory
+        from src.core.rule_engine import RuleEngine
+
+        directory = _validate_path(req.folder_path)
+        undo_path = None
+        if req.undo_log_path:
+            # Security: سجل التراجع يجب أن يبقى داخل الصندوق
+            undo_path = _validate_path(req.undo_log_path, must_exist=False)
+        ruleset = _ruleset_from_request(req)
+        inventory = FileInventory()
+        records = list(inventory.scan(str(directory), recursive=req.recursive))
+        engine = RuleEngine(ruleset)
+        plan = engine.dry_run(records, base_dir=str(directory))
+        total_planned = len(plan.planned_actions)
+        if req.approved_files is not None:
+            approved = set(req.approved_files)
+            plan.planned_actions = [
+                p for p in plan.planned_actions if p.file_path in approved
+            ]
+        if not plan.planned_actions:
+            return {
+                "batch_id": "",
+                "applied": 0,
+                "planned_before_filter": total_planned,
+                "skipped_files": len(plan.skipped_files),
+                "note": "لا إجراءات بعد التصفية — لم يُنفَّذ شيء",
+            }
+        batch_id = f"api_{datetime.now():%Y%m%d_%H%M%S}"
+        entries = engine.execute(
+            plan,
+            undo_log_path=str(undo_path) if undo_path else None,
+            confirm_destructive=req.confirm_destructive,
+            batch_id=batch_id,
+        )
+        return {
+            "batch_id": batch_id,
+            "applied": len(entries),
+            "planned_before_filter": total_planned,
+            "skipped_files": len(plan.skipped_files),
+        }
+
+    @_app.post("/api/rules/undo-batch")
+    async def rules_undo_batch(req: RulesUndoRequest, _auth: str = Depends(_verify_api_key)):
+        from src.core.undo_log import UndoLog
+
+        if not re.fullmatch(r"[\w\-.]+", req.batch_id):
+            raise HTTPException(400, "معرّف دفعة غير صالح")
+        undo_path = _validate_path(req.undo_log_path, must_exist=True)
+        log = UndoLog(str(undo_path))
+        log.load()
+        return log.rollback_batch(req.batch_id)
 
     # -------------------------------------------------------------------
     # File Copilot (RAG Chat)

@@ -50,6 +50,16 @@
         "F001"
       ],
       "acceptance": "التطبيق يعمل كاملاً بلا Ollama مثبتاً"
+    },
+    {
+      "id": "F006",
+      "title": "شروط محتوى واعية (content_keywords مقابل document_text) + مسارات API للقواعد",
+      "status": "done",
+      "priority": "high",
+      "depends_on": [
+        "F001"
+      ],
+      "acceptance": "pytest tests/unit خضراء (797 passed, 1 skipped — صفر انحدار عن أساس 782)؛ دورة dry-run→apply→undo-batch عبر API مع نقل حقيقي وتراجع مُتحقق في الاختبار"
     }
   ]
 }

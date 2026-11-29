@@ -229,6 +229,9 @@ class RuleEngine:
         d["extra_metadata"] = m.extra_metadata
         # has_tag يحتاج tags في الميتاداتا
         d["tags"] = list(m.tags)
+        # شروط المحتوى (content_keywords): النص المستخرَج من الملف —
+        # يتوفر عند مسح FileInventory بـ include_content=True (افتراضي)
+        d["_content_text"] = record.document_text or ""
         return d
 
     @staticmethod
