@@ -569,6 +569,9 @@ class MyPlugin(IntelliFilePlugin):
 - **التراجع عن التعلم:** `revert_last_update()` أو زر اللوحة.
 
 التوثيق الكامل:
+[ARCHITECTURE](docs/ARCHITECTURE.md) ·
+[DELTA_SPEC](docs/DELTA_SPEC.md) ·
+[ADRs](docs/adr/) ·
 [PREFERENCE_STORE](docs/PREFERENCE_STORE.md) ·
 [FEEDBACK_ENGINE](docs/FEEDBACK_ENGINE.md) ·
 [ALPHACODE_ADAPTER](docs/ALPHACODE_ADAPTER.md) ·
