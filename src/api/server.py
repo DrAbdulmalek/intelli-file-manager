@@ -30,6 +30,7 @@ import logging
 import os
 import re
 import time
+import uuid
 from pathlib import Path
 from typing import Any, Optional
 
@@ -39,6 +40,13 @@ from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 
+from src.core.exceptions import IFMException
+from src.core.safety_guards import (
+    guard_batch_size,
+    guard_protected_planned,
+    load_safety_settings,
+    protected_hits,
+)
 from src.core.sensitive_barrier import SensitiveFileBlockedError, is_sensitive_path
 
 logger = logging.getLogger(__name__)
@@ -600,7 +608,12 @@ def create_app() -> FastAPI:
         inventory = FileInventory()
         records = list(inventory.scan(str(directory), recursive=req.recursive))
         plan = RuleEngine(ruleset).dry_run(records, base_dir=str(directory))
-        return {"total_records": len(records), "plan": plan.to_dict()}
+        # المسارات المحمية: عرض تحذيري فقط (dry-run للقراءة — لا رفض)
+        return {
+            "total_records": len(records),
+            "plan": plan.to_dict(),
+            "protected_hits": protected_hits(plan.planned_actions),
+        }
 
     @_app.post("/api/rules/apply")
     async def rules_apply(req: RulesApplyRequest, _auth: str = Depends(_verify_api_key)):
@@ -625,6 +638,16 @@ def create_app() -> FastAPI:
             plan.planned_actions = [
                 p for p in plan.planned_actions if p.file_path in approved
             ]
+        # حواجز الأمان الموحدة (الجزء 7.3): dry_run أولًا — ثم الحجم — ثم المسارات المحمية
+        safety = load_safety_settings()
+        if safety.dry_run:
+            return {
+                "dry_run": True,
+                "would_apply": len(plan.planned_actions),
+                "planned_before_filter": total_planned,
+                "skipped_files": len(plan.skipped_files),
+                "note": "وضع المحاكاة الجاف مفعّل (INTELLIFILE_DRY_RUN) — لم يُنفَّذ شيء",
+            }
         if not plan.planned_actions:
             return {
                 "batch_id": "",
@@ -633,6 +656,8 @@ def create_app() -> FastAPI:
                 "skipped_files": len(plan.skipped_files),
                 "note": "لا إجراءات بعد التصفية — لم يُنفَّذ شيء",
             }
+        guard_batch_size(len(plan.planned_actions))
+        guard_protected_planned(plan.planned_actions)
         batch_id = f"api_{datetime.now():%Y%m%d_%H%M%S}"
         entries = engine.execute(
             plan,
@@ -1163,6 +1188,44 @@ def create_app() -> FastAPI:
         from src.core.glossary_service import get_glossary_service
         svc = get_glossary_service()
         return {"path": str(svc.path), "terms": svc.size}
+
+    # -------------------------------------------------------------------
+    # عقد الخطأ الموحد (الجزء 7.2): كل IFMException → JSON عربي منظم
+    # -------------------------------------------------------------------
+
+    @_app.middleware("http")
+    async def _add_request_id(request: Request, call_next):
+        request.state.request_id = (
+            request.headers.get("x-request-id") or uuid.uuid4().hex[:12]
+        )
+        return await call_next(request)
+
+    @_app.exception_handler(IFMException)
+    async def _ifm_exception_handler(request: Request, exc: IFMException):
+        logger.warning(
+            "IFM error %s: %s | %s", exc.code, exc.message_ar, exc.detail
+        )
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={
+                "error": exc.code,
+                "message": exc.message_ar,
+                "detail": exc.detail,
+                "request_id": getattr(request.state, "request_id", None),
+            },
+        )
+
+    @_app.exception_handler(Exception)
+    async def _unhandled_exception_handler(request: Request, exc: Exception):
+        logger.exception("خطأ غير معالج في %s", request.url.path)
+        return JSONResponse(
+            status_code=500,
+            content={
+                "error": "internal_error",
+                "message": "حدث خطأ غير متوقع. راجع سجلات الخادم.",
+                "request_id": getattr(request.state, "request_id", None),
+            },
+        )
 
     return _app
 
