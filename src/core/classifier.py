@@ -33,7 +33,17 @@ class SmartFileClassifier:
         """تصنيف ملف واحد وإرجاع معلوماته"""
         path = Path(filepath)
         if not path.exists():
-            return {"error": f"الملف غير موجود: {filepath}"}
+            return {
+                "name": path.name,
+                "path": str(path),
+                "error": f"الملف غير موجود: {filepath}",
+                "category": "أخرى",
+                "confidence": 0.0,
+                "content_type": "unknown",
+                "keywords": [],
+                "size": 0,
+                "modified": 0,
+            }
 
         extension = path.suffix.lower()
         category = self.config.get_category(extension)
@@ -65,9 +75,17 @@ class SmartFileClassifier:
             "category": category,
             "confidence": confidence,
             "content_type": content_type,
+            "keywords": self._extract_basic_keywords(path),
             "size": stat.st_size,
             "modified": stat.st_mtime,
         }
+
+    def _extract_basic_keywords(self, path: Path) -> list:
+        """استخراج كلمات مفتاحية أساسية من اسم الملف (بدون اعتماد على الشبكة)"""
+        import re
+        stem = re.sub(r"[^\w\s\u0600-\u06FF]", " ", path.stem)
+        words = [w for w in stem.split() if len(w) > 2]
+        return words[:5] if words else [path.suffix.lstrip(".") or "unknown"]
 
     def classify_by_content(self, filepath: str) -> str:
         """تصنيف الملف بناءً على محتواه فقط"""

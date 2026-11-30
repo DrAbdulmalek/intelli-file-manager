@@ -44,6 +44,7 @@ class TestConfig(unittest.TestCase):
     
     def test_save_and_load(self):
         """اختبار حفظ وتحميل الإعدادات"""
+        from src.core.config import Config
         with tempfile.TemporaryDirectory() as tmpdir:
             config_path = Path(tmpdir) / "config.json"
             

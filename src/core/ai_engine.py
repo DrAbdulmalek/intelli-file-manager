@@ -36,6 +36,10 @@ class AIEngine:
         except Exception:
             return False
 
+    def check_connection(self) -> bool:
+        """التحقق من اتصال Ollama (اسم بديل لـ is_ollama_running)"""
+        return self.is_ollama_running()
+
     def list_models(self) -> list:
         """قائمة النماذج المتاحة"""
         client = self._get_ollama()
