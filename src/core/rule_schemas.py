@@ -64,6 +64,9 @@ class ConditionField(str, Enum):
     HAS_EXIF = "has_exif"
     # شروط على extra_metadata (تُستخدم بناءً على نوع الوسيط)
     EXTRA = "extra"  # يتطلب مفتاحًا فرعيًا: extra:width
+    # شروط المحتوى: تُقيَّم مقابل النص المستخرَج من الملف
+    # (FileRecord.document_text من FileInventory._extract_content)
+    CONTENT_KEYWORDS = "content_keywords"
 
 
 # ─── Dataclasses ───────────────────────────────────────────────────────────
@@ -248,6 +251,24 @@ def _evaluate_condition(cond: Condition, metadata: dict) -> bool:
     field_value = _get_field_value(metadata, cond.field, cond.key)
     op = cond.op
     target = cond.value
+
+    # ── شروط المحتوى: ضد النص المستخرَج من الملف ──
+    # يُمرَّر من RuleEngine عبر المفتاح الداخلي _content_text.
+    # بلا نص مستخرَج (ملف ثنائي، كبير، أو حساس) لا تطابق إطلاقًا —
+    # تدهور رشيق بلا استثناءات (نفس مبدأ ocr_gateway).
+    if cond.field == ConditionField.CONTENT_KEYWORDS.value:
+        text = metadata.get("_content_text") or ""
+        if op == ConditionOp.EXISTS.value:
+            return bool(text.strip())
+        if not text:
+            return False
+        haystack = text.lower()
+        if op == ConditionOp.CONTAINS.value:
+            return str(target).lower() in haystack
+        if op == ConditionOp.IN.value:
+            keywords = target if isinstance(target, list) else [target]
+            return any(str(k).lower() in haystack for k in keywords)
+        return False  # باقي العوامل (رقمية/مساواة) بلا معنى ضد نص المستند
 
     # EXISTS يفحص وجود الحقل فقط
     if op == ConditionOp.EXISTS.value:
