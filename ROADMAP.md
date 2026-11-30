@@ -17,6 +17,7 @@
 
 - [x] شروط قواعد واعية بالمحتوى (`content_keywords` مقابل `document_text`) + مسارات API للقواعد (dry-run / apply مع موافقة / undo-batch)
 - [x] حواجز أمان موحدة (DRY_RUN / حد الدفعات / مسارات محمية) + عقد خطأ موحد عربي مع request_id + `.env.example`
+- [x] نقاط نهاية كشف التكرارات (`/api/duplicates/scan` + `preview-deletion` + `export-csv`) — قراءة فقط فوق خط المراجعة والتراجع
 - [ ] harness قياس CER/WER للعربية على عينة `arabic-medical-ocr-corrections`
 - [ ] بوابة تغطية اختبارات في CI + badge في README
 - [ ] معالجة أخطاء موحدة للمستندات التالفة (تقرير حالة لكل ملف)
