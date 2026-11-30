@@ -103,6 +103,8 @@ def test_dominant_colors(tmp_path):
 # ─── الصوت ─────────────────────────────────────────────────────────────────
 
 def test_audio_wav_duration(tmp_path):
+    # المدة تحتاج mutagen (requirements-deep) — بلاها يتصرف المحلل رشيقًا بلا مدة
+    pytest.importorskip("mutagen")
     import wave
     p = tmp_path / "rec.wav"
     with contextlib.closing(wave.open(str(p), "w")) as w:
