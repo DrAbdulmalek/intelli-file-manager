@@ -81,6 +81,16 @@
         "F007"
       ],
       "acceptance": "pytest tests/unit خضراء (830 passed, 1 skipped — صفر انحدار عن أساس 820)؛ الثلاث نقاط قراءة فقط والتنفيذ يمر حصريًا عبر /api/rules/apply وundo-batch؛ CSV بترميز utf-8-sig مع عمود keep؛ أول تغطية اختبارية لـ DuplicateDetector"
+    },
+    {
+      "id": "F009",
+      "title": "أرشفة المراجعة المستقلة + اعتماد DELTA_SPEC + D6 (ARCHITECTURE + ADRs)",
+      "status": "done",
+      "priority": "high",
+      "depends_on": [
+        "F008"
+      ],
+      "acceptance": "نسخة حرفية بايت-ببايت للمراجعة (77,801 بايت، صفر انقاص) في docs/independent-review-2026-11-30/؛ docs/DELTA_SPEC.md معتمد حاكماً (D1–D11 + بوابات + قوائم رفض + نطاقات مجمّدة)؛ docs/ARCHITECTURE.md بمخطط Mermaid وجداول المخازن الفعلية؛ 5 ADRs جديدة (0002–0006) بنمط 0001؛ روابط من README"
     }
   ]
 }

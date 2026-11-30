@@ -1,12 +1,12 @@
 # Session Handoff — intelli-file-manager
 
-**التاريخ**: 2026-11-29 21:38 UTC
-**الفرع**: `feat/safety-guards-error-contract` @ `b7bb1e3`
-**آخر وسم**: `stage-safety-guards-complete`
+**التاريخ**: 2026-11-29 22:17 UTC
+**الفرع**: `docs/delta-spec-and-adrs` @ `317c030`
+**آخر وسم**: `stage-duplicates-api`
 
 ## 📝 ملاحظة الجلسة
 
-F008: نقاط نهاية كشف التكرارات (scan/preview-deletion/export-csv) قراءة فقط — التنفيذ عبر خط القواعد والتراجع الموجود (D-007). CSV بترميز utf-8-sig وعمود keep. أول تغطية اختبارية لـ DuplicateDetector. البوابة 830 passed, 1 skipped — صفر انحدار؛ verify.sh أخضر.
+اكتملت أرشفة رابط DeepSeek 4vm2f4tfxrorrk442a: المالك لصق الخطة التنفيذية الموحدة النهائية فأُرشفت حرفياً (DEEPSEEK_4vm2f4tfxrorrk442a_UNIFIED_PLAN.md، 20,844 بايت / 312 سطراً، الأقسام 0-8 + Claim B1 متوافق بروتوكول v3.1) بعد فحص أمان نظيف؛ LINK_BLOCKED.md حُدّث إلى (اكتمل) وREADME أضيف صف الخطة.
 
 ## 📊 حالة التحقق
 
@@ -18,27 +18,25 @@ F008: نقاط نهاية كشف التكرارات (scan/preview-deletion/expor
 
 ## 🔨 آخر الالتزامات
 
+- `317c030 docs(review): أرشفة المحادثة الشقيقة حرفياً + توثيق انسداد رابط D.1–D.15`
+- `6bbfcea chore(handoff): تحديث لقطة الجلسة إلى F009 (المراجعة + DELTA_SPEC + D6)`
+- `ede3303 docs(architecture): أرشفة المراجعة المستقلة + اعتماد DELTA_SPEC + D6`
+- `a6939c4 feat(duplicates): نقاط نهاية كشف التكرار عبر API (الجزء 5.2)`
 - `b7bb1e3 chore(env): تتبع .env.example — استثناء صريح من نمط *.env.*`
-- `8570128 feat(safety): حواجز أمان موحدة + عقد خطأ موحد (الجزءان 7.2-7.3)`
-- `cbbad06 feat(rules): شروط محتوى واعية (content_keywords) + مسارات API للقواعد`
-- `82e3e49 fix(mcp): keep file payloads out of feedback storage (#90)`
-- `1077e5f chore(deps): update plotly requirement from >=5.18.0 to >=7.1.0 (#86)`
 
 ## ⚠️ تغييرات غير ملتزمة
 
 ```
-M ROADMAP.md
- M feature_list.json
- M memory/decisions.md
+M docs/independent-review-2026-11-30/LINK_BLOCKED.md
+ M docs/independent-review-2026-11-30/README.md
  M progress.md
  D session-handoff.md
- M src/api/server.py
-?? tests/unit/test_duplicates_api.py
+?? docs/independent-review-2026-11-30/DEEPSEEK_4vm2f4tfxrorrk442a_UNIFIED_PLAN.md
 ```
 
 ## ➡️ الخطوة التالية
 
-دمج المالك للـ PRين الثلاثة (#98→#99→#100)؛ مرشّح الشريحة القادمة: توحيد مستخرجات النص أو كاش التجزئة/النص (9.3) أو جسر حذف التكرارات المقبولة عبر apply.
+قرارات المالك تفتح التنفيذ: اعتماد B1 في #89 يبدأ D5/D2، حسم #97 (دمج 4/4)، حسم #95 يفتح D7/D3 — الخطة مؤرشفة كوثيقة قرار ولا تُنفذ دون اعتماد.
 
 ---
 
