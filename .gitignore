@@ -10,6 +10,8 @@ venv/
 .env.production
 .env.staging
 *.env.*
+# استثناء: نموذج المتغيرات بلا أسرار — يجب أن يُتتبَّع (الجزء 8.2)
+!.env.example
 
 # Logs
 *.log

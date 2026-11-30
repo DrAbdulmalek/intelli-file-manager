@@ -16,6 +16,7 @@
 ## v2.3 — القياس والجودة
 
 - [x] شروط قواعد واعية بالمحتوى (`content_keywords` مقابل `document_text`) + مسارات API للقواعد (dry-run / apply مع موافقة / undo-batch)
+- [x] حواجز أمان موحدة (DRY_RUN / حد الدفعات / مسارات محمية) + عقد خطأ موحد عربي مع request_id + `.env.example`
 - [ ] harness قياس CER/WER للعربية على عينة `arabic-medical-ocr-corrections`
 - [ ] بوابة تغطية اختبارات في CI + badge في README
 - [ ] معالجة أخطاء موحدة للمستندات التالفة (تقرير حالة لكل ملف)
