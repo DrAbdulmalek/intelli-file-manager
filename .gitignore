@@ -82,6 +82,9 @@ latest_sort_plan.json
 text_diff_scan_report.json
 text_diff_review_report.json
 
+# Large data files from external disks — keep locally, commit only references
+data/disk_duplicates/*.csv
+
 # Editor backups
 *.bak
 *.swp
