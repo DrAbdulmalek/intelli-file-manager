@@ -411,6 +411,17 @@ curl -X POST http://localhost:8421/api/classify \
 
 ---
 
+
+### الجرد القابل للاستئناف | Resumable Inventory
+
+جرد مكتبات ضخمة بجولات مُقدّرة زمنياً مع استئناف تام بعد أي انقطاع
+(الأنماط المجرّبة من خط كتب Google Drive — `docs/RESUMABLE_INVENTORY.md`):
+
+```bash
+python scripts/inventory_session.py run /media/library /tmp/lib_state.json --budget 120
+python scripts/inventory_session.py branch-stats /tmp/lib_state.json
+```
+
 ## Development Guide | دليل التطوير
 
 ### Project Structure | هيكل المشروع
