@@ -7,7 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased] — Integration Fixes (ربط بوابة PII + ترتيب التعريف — 2026-11-25)
+## [Unreleased] — الجرد القابل للاستئناف (نقل أنماط خط كتب gdrive — 2026-12-01)
+
+### أُضيف
+- **`src/core/inventory_session.py`** (`InventorySession`): جرد قابل للاستئناف
+  بميزانية زمنية — دفتر حالة على القرص (استئناف تام بعد أي انقطاع، صفر تكرار)،
+  جولات `run(budget_seconds=...)`، حفظ تدريجي كل `flush_every` ملفاً باستبدال
+  ذرّي، بصمة `(size, mtime_ns)` تعيد معالجة المتغيّر، ترتيب حتمي بمفتاح طبيعي
+  (file9 قبل file10 عددياً)، تقليم أسراب الضجيج بنفس استثناءات
+  `FileInventory`، و`branch_stats()`/`ext_histogram()` لإحصاء الفروع —
+  الأنماط المنقولة مجرّبة ميدانياً على 1040 كتاباً/~10.4GB في خط كتب
+  tg-campaign-toolkit. المنهجية والحدود: `docs/RESUMABLE_INVENTORY.md`.
+- **`scripts/inventory_session.py`**: CLI (run/status/branch-stats/reset)
+  بنفس نمط `tree_manifest.py` — رموز خروج 0/2.
+- **11 اختبار unit offline** (`tests/unit/test_inventory_session.py`):
+  الدفتر والاستئناف، بصمة التغيّر، الميزانية والحفظ التدريجي، التقليم،
+  الحتمية، إحصاء الفروع، reset، حالة تالفة، اتساق الاستثناءات الافتراضية.
+
+ — Integration Fixes (ربط بوابة PII + ترتيب التعريف — 2026-11-25)
 
 ### أُصلح
 - **ربط بوابة PII فعليًا في `RAGEngine.ingest_file`** (`src/core/rag_engine.py`):
