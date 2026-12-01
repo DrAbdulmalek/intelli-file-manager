@@ -76,6 +76,12 @@ data/*
 *.tsbuildinfo
 .intellifile/
 
+# Smart Disk Analyzer run artifacts — keep locally, never commit
+latest_disk_insights.json
+latest_sort_plan.json
+text_diff_scan_report.json
+text_diff_review_report.json
+
 # Editor backups
 *.bak
 *.swp
