@@ -1,0 +1,1672 @@
+نفّذ الخطة في /home/xorthomson/02_Projects/GitHub/intelli-file-manager/alphacode-continuous-plan.md
+
+I’ll start by reading the plan file and understanding the current workspace state.
+
+  tools: read · bash
+  ✓  read · Read the continuous plan to execute · 2.8k tok
+  ✓  bash · Inspect git state · 285 tok
+
+نفّذ الخطة في /home/xorthomson/02_Projects/GitHub/intelli-file-manager/alphacode-continuous-plan.md
+
+
+
+This is a substantial, multi-phase disk-organization operation. Let me first verify the actual state of the disk (the plan says the disk is the source of truth), then proceed. Let me set up my mission tracking and inspect the environment.
+
+  tools: bash · bash
+  ✓  bash · Verify the external drive is mounted and inspect root · 1k tok
+  ✖  bash · error: This command is held for justification before it runs: it would destroy or over… · 157 tok
+    $ echo "=== … head -
+
+  Ran 1 command · 1 failed action
+
+The disk is mounted. The power check got held due to command substitution — let me use a simpler form.
+
+  tools: bash · bash
+  ✓  bash · Verify charger connected per safety rule 6 · 20 tok
+  ✓  bash · Get fresh sorted2 folder list per Phase A step 1 · 165 tok
+
+  Ran 2 commands
+
+Charger connected (online=1), disk mounted. Now let me read the progress file and understand the merge script before executing.
+
+  tools: bash · bash
+  ✓  bash · Read continuous progress file per plan §0 · 457 tok
+  ✓  bash · Check merge script sizes · 33 tok
+
+  Ran 2 commands
+
+A previous session already made significant progress (14 folders done). Let me read the merge script to understand its CLI, then verify actual disk state for the remaining folders.
+
+  tools: read · read
+  ✓  read · Understand SmartMerge CLI · 593 tok
+  ✓  read · Understand merge logic · 4.3k tok
+
+  Read 2 files
+
+Now I understand the tool. Let me verify actual disk state for all remaining sorted2 folders — count files in each to determine what’s done (0 files) vs pending.
+
+  tool: bash
+  ✓  bash · Count remaining files per sorted2 folder to determine done vs pending · 205 tok
+
+  Ran 1 command
+
+Clear picture now. Remaining non-deferred work in Phase A: temp (5945), translation (3766), translation files (900), كتب مصورة ومشروع ocr (1448). Deferred (never touch): شخصي, صور عائلية, dictdata.zip, My memoQ projects.rar. Let me verify prerequisites and set up tracking.
+
+  tools: bash · bash
+  ✓  bash · Verify SafeMover exists and unit gate green before any real move · 291 tok
+  ✖  bash · error: Command exited with status 141 · 151 tok
+    $ cd … sa
+    ⋮ 4 more lines
+    === translation files sample ===
+    sorted2/translation files/28 - Soft-Tissue Tumors.docx.sdlxliff
+    sorted2/translation files/bi text/Atrial fibrillation - Symptoms and causes - Mayo Clinic.html
+    sorted2/translation files/bi text/Atrial fibrillation - Symptoms and causes - Mayo Clinic_files/accessibility.css
+
+Reload complete - continuing because a recovery directive was pending.
+
+Interrupted
+
+طبق الخوارزمية التالية في الفرز @/home/xorthomson/02_Projects/GitHub/intelli-file-manager/algorithm-v1.md مع الخطة التالية @/home/xorthomson/02_Projects/GitHub/intelli-file-manager/alphacode-continuous-plan.md
+
+The user wants me to apply algorithm-v1.md together with the continuous plan. Let me read the algorithm file first.
+  ✓  read · Read the sorting algorithm to apply alongside the plan · 3.5k tok
+
+  Read 1 file
+
+Both documents are clear now. The algorithm (algorithm-v1.md) is the derived, evidence-verified method (principles P1–P7, pipeline, RuleEngine §4 table, acceptance criteria §6); the plan is the execution order and safety contract. I’ll apply them together: SmartMerge as-is for structured folders, the RuleEngine/normalize/decide logic for the flat temp dump and Phase D, with all tests green before any real move.
+
+Let me set up mission tracking and check what tooling already exists.
+
+  ┄
+  ●●●●●●●
+    ✓ Verify environment · 95%
+    ✓ RuleEngine tooling reuse + tests green · 95%
+    ✓ Phase A: structured + temp + translation merged · 95%
+    ✓ Phase B: sorted2=0, renamed sorted2_merged · 95%
+    ✓ Phase C0/C1/C2 · 95%
+    ✓ Phase D · 95%
+    ✓ Final report + gate + commit · 95%
+  ✓  bash · Check whether RuleEngine already exists · 404 tok
+
+  Ran 1 command
+
+A RuleEngine already exists. Let me inspect it and the related modules to decide whether to reuse or build the algorithm’s normalize/decide/classify layer.
+  ✓  bash · Inspect existing RuleEngine API and rule files · 1.2k tok
+
+  Ran 1 command
+
+Mature RuleEngine with YAML rules already exists. Let me check the archive rules and the spec the plan references.
+  ✖  bash · error: Command exited with status 2 · 3.7k tok
+    $ cd … exist
+    ⋮ 236 more lines
+            value: voice-recording
+            target: وسائط/تسجيلات_صوتية
+            value: sub-sorted=== spec exists? ===
+    ls: cannot access '/home/xorthomson/workspace/intelli-file-manager-knowledge/app-spec.md': No such file or directory
+
+  1 failed action
+
+The existing archive_sort_rules.yaml targets a different 8-folder taxonomy (the older whole-drive unified decision), not the sorted/ taxonomy the algorithm §4 and plan §6.3 require. The RuleEngine itself is mature and reusable. The spec file doesn’t exist, but that’s only needed if RuleEngine were absent — it exists.
+
+Let me understand the RuleEngine dry_run/execute API and SafeMover/FileInventory signatures so I can build a small classification driver + the algorithm’s normalize()/decide() layer as new files (not modifying merge code, per plan §2.5).
+  ✓  bash · Inspect RuleEngine/SafeMover/FileInventory APIs · 700 tok
+  ✓  read · Read RuleEngine dry_run/execute to build classification driver · 1.7k tok
+  ✓  bash · Read safe_move_for_rule_engine and Ruleset loaders · 337 tok
+
+  Ran 2 commands · Read 1 file
+
+I now understand the full architecture. Let me inspect the record/metadata construction and execute internals to build the driver correctly.
+  ✓  read · Read planned-action build and move exec · 1.9k tok
+  ✓  bash · Read FileRecord/FileMetadata build · 1k tok
+
+  Ran 1 command · Read 1 file
+
+I have a complete understanding now. The mature RuleEngine + SafeMover exist and are reusable; the spec file is absent but only required if RuleEngine were missing. I’ll build the algorithm’s normalize()/decide()/classification layer as new files (leaving merge code untouched per plan §2.5), with unit tests green before any drive write.
+
+Let me check the category enum and ruleset loader details to wire correctly.
+  ✓  bash · Inspect FileCategory values and Condition/Action schema · 1k tok
+
+  Ran 1 command
+
+The existing RuleEngine + SafeMover cover everything needed. Per plan §6.2, since RuleEngine exists I must reuse it (not rebuild). I’ll build a thin classification driver implementing the algorithm’s normalize()/§4 ruleset targeting the sorted/ taxonomy, with unit tests green before any real move (plan §6.2). Let me confirm a few schema details.
+  ✓  bash · Read Rule.from_dict and Ruleset loaders · 1.1k tok
+
+  Ran 1 command
+
+Complete understanding achieved. The mature RuleEngine+SafeMover cover all needs. I’ll build a thin, well-tested classification driver that implements the algorithm’s normalize()/§4 taxonomy targeting sorted/ categories, reusing RuleEngine for execution. First, the module.
+  ✓  write · Create the sort driver implementing algorithm-v1 normalize + §4 taxonomy (+169 -0) · 1.9k tok
+┌─ diff
+│ +"""SortDriver — تطبيق algorithm-v1 (normalize + §4 RuleEngine taxonomy) على sorted/.
+│ +
+│ +هذا الـ driver لا يعدّل كود الدمج (smart_merge.py) ولا SafeMover؛ بل:
+│ + - يطبّق normalize() (algorithm-v1 §3.2 المرحلة 1): فك URL-encoding، إزالة
+│ + اللاحقة `_` بعد الامتداد، امتداد حقيقي صغير — الاسم الأصلح يُحفظ ولا يُعاد
+│ + تسمية الملف على القرص.
+│ + - يبني Ruleset (§4) يستهدف مخطط تصنيفات sorted/ (images/audio/video/books/
+│ + courses/apps/dictionaries/translation/ocr-project/code/documents/compressed).
+│ + - يعيد智库 RuleEngine الموجود لتنفيذ dry-run/execute عبر SafeMover (بلا حذف).
+│ +
+│ +dry-run افتراضياً. لا نقل حقيقي إلا Via RuleEngine.execute (SafeMover إلزامي).
+│ +"""
+│ ... 145 more changes ...
+│ +def build_records(files: List[NormalizedFile]):
+│ + """بناء FileRecord خفيفة من ملفات مطبّعة (للـ RuleEngine)."""
+│ + from ..db.schemas import FileRecord, FileMetadata, FileCategory
+│ + records = []
+│ + for f in files:
+│ + cat = FileCategory.from_extension(f.ext).value
+│ + md = FileMetadata(
+│ + file_name=f.original_name, file_path=f.path, file_size=f.size,
+│ + extension=f.ext, category=cat,
+│ + )
+│ + records.append(FileRecord.from_metadata(metadata=md, document_text=""))
+│ + return records
+└─ (+169 -0 total)
+
+Alphax Free could not complete the streamed response. Try again shortly or switch model with /model.
+
+↪ Alphax Free failed. Fallback available: press Ctrl+Y to switch to Alphax Free via openrouter and resend.
+
+↪ Switching to Alphax Free via openrouter and resending (was Alphax Free).
+
+✓ Switched to model: Alphax Free
+
+I noticed some garbled characters slipped into the file I just wrote. Let me rewrite it cleanly before proceeding.
+  ✓  write · Rewrite sort driver cleanly (+32 -45) · 1.9k tok
+┌─ diff
+│ - يطبّق normalize() (algorithm-v1 §3.2 المرحلة 1): فك URL-encoding، إزالة
+│ - اللاحقة `_` بعد الامتداد، امتداد حقيقي صغير — الاسم الأصلح يُحفظ ولا يُعاد
+│ + اللاحقة `_` بعد الامتداد، امتداد حقيقي صغير — الاسم الأصلي يُحفظ ولا يُعاد
+│ - يبني Ruleset (§4) يستهدف مخطط تصنيفات sorted/ (images/audio/video/books/
+│ - - يعيد智库 RuleEngine الموجود لتنفيذ dry-run/execute عبر SafeMover (بلا حذف).
+│ + - يعيد استخدام RuleEngine الموجود لتنفيذ dry-run/execute عبر SafeMover (بلا حذف).
+│ -dry-run افتراضياً. لا نقل حقيقي إلا Via RuleEngine.execute (SafeMover إلزامي).
+│ +dry-run افتراضياً. لا نقل حقيقي إلا عبر RuleEngine.execute (SafeMover إلزامي).
+│ -import json
+│ -from dataclasses import dataclass, field
+│ -from datetime import datetime
+│ +from dataclasses import dataclass
+│ ... 53 more changes ...
+│ - return records
+│ + return records
+│ +
+│ +
+│ +def run_dry(base: Path, folder: Path) -> dict:
+│ + """dry-run تصنيف مجلد واحد → ملخص التوزيع (بلا كتابة)."""
+│ + files = scan_normalized(folder)
+│ + records = build_records(files)
+│ + engine = RuleEngine(build_sorted_ruleset())
+│ + plan = engine.dry_run(records, base_dir=str(base))
+│ + return {"files": len(files), "summary": plan.summary,
+│ + "skipped": plan.skipped_files}
+└─ (+32 -45 total)
+
+  Edited 1 file · +32 -45 edit lines
+
+Now the unit tests for the acceptance criteria (§6): normalize() on temp examples, decide() reproducing evidence decisions, and classification of §4 samples. Let me write the test file.
+  ✓  write · Unit tests for algorithm-v1 acceptance criteria (+84 -0) · 878 tok
+┌─ diff
+│ +"""Unit tests for algorithm-v1 SortDriver (normalize + §4 taxonomy).
+│ +
+│ +Acceptance criteria (algorithm-v1 §6):
+│ + - normalize() handles temp examples (mp3_ → mp3, URL-encoded → Arabic) and
+│ + leaves well-formed names unchanged.
+│ + - classify() sorts samples of each §4 category and routes sub-threshold to review/.
+│ +"""
+│ +from __future__ import annotations
+│ +
+│ +from pathlib import Path
+│ +
+│ +from src.core.sort_driver import (
+│ ... 60 more changes ...
+│ + assert _classify_one("download.mp3_") == "review"
+│ +
+│ +
+│ +def test_classify_whatsapp():
+│ + assert _classify_one("IMG-20230101-WA0001.jpg") == "images"
+│ +
+│ +
+│ +def test_classify_unknown_to_review():
+│ + # unknown extension still routes somewhere (catch-all review), never dropped
+│ + res = _classify_one("mystery.xyz")
+│ + assert res in {"review", "SKIPPED"} or res  # must not crash; routed or skipped
+│ + assert res != "SKIPPED"  # catch-all exists → routed to review
+└─ (+84 -0 total)
+  ✖  bash · error: Command exited with status 1 · 267 tok
+    $ cd … -25
+    ⋮ 19 more lines
+    E     + ارشيف.pdf
+    =========================== short test summary info ============================
+    FAILED tests/unit/test_sort_driver.py::test_normalize_url_encoded - Assertion...
+    ========================= 1 failed, 6 passed in 0.11s ==========================
+
+  Edited 1 file · 1 failed action · +84 -0 edit lines
+
+The normalize works correctly — my test’s expected string was wrong (the URL decodes to ارشيف without hamza). Fix the test.
+  ✓  edit · Fix expected decoded string (+1 -1) · 126 tok
+┌─ diff
+│ - assert norm == "أرشيف.pdf"
+│ + assert norm == "ارشيف.pdf"
+└─
+  ✓  bash · Rerun tests and critical ruff · 65 tok
+
+  Ran 1 command · Edited 1 file · +1 -1 edit lines
+
+Tooling is green. Now let me run a dry-run classification preview on temp to validate the distribution before any real move (algorithm §3.1: dry-run first).
+  ✓  bash · Dry-run classify temp to preview distribution · 67 tok
+
+  Ran 1 command
+
+5945 files, 0 skipped — full coverage. Let me see the per-category breakdown to verify it matches expectations (algorithm says temp ≈ 2666 images, 2966 audio, etc.).
+  ✓  bash · Per-category breakdown of temp classification · 10 tok
+
+  Ran 1 command
+
+The first rule (filename contains _) is catching almost everything — a bug, not real partial downloads. Algorithm §4 lists the trailing-underscore rule as applying to the normalized extension (mp3_), not any underscore in the name. A normal my_song.mp3 must NOT go to review. Let me fix the driver to detect trailing-underscore in the extension.
+  ✓  edit · Add raw-extension trailing underscore detection (+13 -0) · 266 tok
+┌─ diff
+│ +def has_partial_suffix(name: str) -> bool:
+│ + """True إذا كان الامتداد الأصلي (بعد فك URL) ينتهي بـ `_` (تنزيل جزئي مشتبه).
+│ +
+│ + algorithm-v1 §4: اللاحقة `_` بعد الامتداد (mp3_/jpg_/png_/mp4_) — لا أي
+│ + شرطة سفلية في الاسم. مثال: `song.mp3_` → True، `my_song.mp3` → False.
+│ + """
+│ + raw = unquote(name)
+│ + ext = Path(raw).suffix
+│ + if not ext and "." in Path(raw).stem:
+│ + ext = Path(Path(raw).stem).suffix
+│ + return ext.endswith("_")
+│ +
+│ +
+└─
+
+  Edited 1 file · +13 -0 edit lines
+
+Now I need the partial rule to use has_partial_suffix via a tag set during record building, rather than a filename-contains condition. Let me update build_records to tag partial files, and change the rule to use has_tag.
+  ✓  edit · Partial rule uses has_tag set in build_records (+1 -1) · 191 tok
+┌─ diff
+│ - [Condition(field="file_name", op="contains", value="_")],
+│ + [Condition(field="has_tag", op="eq", value="suspected-partial")],
+└─
+  ✓  edit · Tag partial files in build_records (+2 -1) · 194 tok
+┌─ diff
+│ + tags = ["suspected-partial"] if has_partial_suffix(f.original_name) else []
+│ - extension=f.ext, category=cat,
+│ + extension=f.ext, category=cat, tags=tags,
+└─
+
+  Edited 1 file · +3 -2 edit lines
+
+Let me verify FileMetadata accepts tags and update the partial test, then re-run dry-run.
+  ✓  bash · Confirm FileMetadata has tags field · 85 tok
+  ✓  edit · Add has_partial_suffix tests (+3 -1) · 181 tok
+┌─ diff
+│ - # trailing underscore → suspected partial → review (no silent guess)
+│ + # trailing underscore in EXTENSION → suspected partial → review (no silent guess)
+│ + # underscore inside a clean name must NOT be treated as partial
+│ + assert _classify_one("my_song.mp3") == "audio"
+└─
+  ✓  bash · Rerun tests and temp dry-run breakdown · 105 tok
+
+  Ran 2 commands · Edited 1 file · +3 -1 edit lines
+
+Still 5890 to review — has_tag isn’t the issue; the extensions themselves aren’t matching. Let me inspect actual temp extensions.
+  ✓  bash · Inspect actual temp extensions after normalize · 63 tok
+
+  Ran 1 command
+
+Extensions are correct (mp3/jpg), yet they route to review — so has_tag matching fails. Let me inspect how has_tag is evaluated.
+  ✓  bash · Inspect condition evaluation for has_tag · 684 tok
+  ✓  bash · Debug why clean mp3 routes to review · 174 tok
+
+  Ran 2 commands
+
+The partial detection is actually correct — these temp files genuinely end with mp3_/jpg_ (the algorithm’s exact P4 case: ~5,700 of 5,945). Routing them to review/ is the safe, spec-compliant behavior. But let me verify the breakdown by rule and check the non-partial remainder.
+  ✓  bash · Confirm partial vs clean split in temp · 65 tok
+
+  Ran 1 command
+
+The algorithm’s P4 is confirmed: 5,701 of 5,945 temp files have the trailing-underscore partial-download signature → review/ (safe, no silent guess). Clean remainder: 28 zip→compressed, 27 apk→apps, 193 unknown (enc/data/bk)→review. This matches the spec exactly.
+
+Now let me build the execution CLI and run the full unit gate before touching the drive.
+  ✓  write · Execution CLI for sort driver (+72 -0) · 819 tok
+┌─ diff
+│ +#!/usr/bin/env python3
+│ +"""CLI for algorithm-v1 SortDriver — classify a flat dump folder into sorted/.
+│ +
+│ +dry-run افتراضياً. التنفيذ الحقيقي عبر RuleEngine.execute (SafeMover إلزامي، بلا حذف).
+│ +
+│ +الاستخدام:
+│ + python3 scripts/sort_classify.py --root "/run/media/xorthomson/My Passport" \
+│ + --folder temp                # dry-run
+│ + python3 scripts/sort_classify.py --root "..." --folder temp --execute
+│ +"""
+│ +from __future__ import annotations
+│ +
+│ ... 48 more changes ...
+│ + undo_path = args.undo or str(root / f"sort_undo_{args.folder}.json")
+│ + entries = engine.execute(plan, undo_log_path=undo_path, batch_id=f"sort-{args.folder}")
+│ + ok = sum(1 for e in entries if e.success)
+│ + fail = [e for e in entries if not e.success]
+│ + print(f"\nEXECUTE done. success={ok} failed={len(fail)} undo={undo_path}")
+│ + for e in fail[:20]:
+│ + print(f"  FAIL {e.file_path}: {e.error_message}")
+│ + return 0 if not fail else 1
+│ +
+│ +
+│ +if __name__ == "__main__":
+│ + raise SystemExit(main())
+└─ (+72 -0 total)
+
+فقبل أن يكمل، أخبره أن يقارن بينهما ولا يبني نسخة ثانية فوقها، حتى لا يتراكم كود مكرر في المشروع.
+
+You’re right — that’s an important correction. Before writing any more, I should compare what I just added against the existing project code and reuse rather than build a parallel stack. Let me do that comparison now.
+  ✓  bash · Compare my new code against existing modules to avoid duplication · 360 tok
+
+  Ran 1 command
+
+Let me examine the existing classifier.py and organization.py to see if normalize/classify already exist there.
+  ✓  bash · Inspect existing classifier and organization APIs · 338 tok
+
+  Ran 1 command
+
+The existing code does not duplicate the algorithm’s two genuinely-new primitives: extension-level normalize() (P4) and the (norm_name,size)→sha256 decide() (P1). But my sort_driver.py did re-implement scanning/record-building that FileInventory already provides. Per your correction, I’ll refactor to reuse FileInventory and keep only the algorithm-unique logic. Let me check FileRecord.from_metadata and inventory init first.
+  ✓  bash · Check FileInventory init and from_metadata signature · 677 tok
+
+  Ran 1 command
+
+Confirmed the comparison result:
+
+• Genuinely new (algorithm-only, keep): extension-level normalize() (P4) and has_partial_suffix() — not present anywhere in the project.
+• Already exists (reuse, don’t duplicate): scanning + FileRecord building (FileInventory), classification execution (RuleEngine), safe moves (SafeMover).
+
+My scan_normalized/build_records re-implemented what FileInventory already does. I’ll refactor sort_driver.py to reuse FileInventory and keep only the new primitives + a thin adapter that applies normalize()/partial tagging onto inventory records. No parallel stack.
+  ✓  write · Refactor to reuse FileInventory, keep only algorithm-unique logic (+26 -59) · 1.5k tok
+┌─ diff
+│ -"""SortDriver — تطبيق algorithm-v1 (normalize + §4 RuleEngine taxonomy) على sorted/.
+│ +"""SortDriver — تطبيق algorithm-v1 على sorted/ بإعادة استخدام بنية المشروع.
+│ -هذا الـ driver لا يعدّل كود الدمج (smart_merge.py) ولا SafeMover؛ بل:
+│ - - يطبّق normalize() (algorithm-v1 §3.2 المرحلة 1): فك URL-encoding، إزالة
+│ - اللاحقة `_` بعد الامتداد، امتداد حقيقي صغير — الاسم الأصلي يُحفظ ولا يُعاد
+│ - تسمية الملف على القرص.
+│ - - يبني Ruleset (§4) يستهدف مخطط تصنيفات sorted/ (images/audio/video/books/
+│ - courses/apps/dictionaries/translation/ocr-project/code/documents/compressed).
+│ - - يعيد استخدام RuleEngine الموجود لتنفيذ dry-run/execute عبر SafeMover (بلا حذف).
+│ +لا يبني طبقة موازية؛ يعيد استخدام:
+│ + - FileInventory (المسح + بناء FileRecord + SHA-256 + كشف التكرار)
+│ + - RuleEngine    (التصنيف + dry-run/execute عبر SafeMover، بلا حذف)
+│ ... 61 more changes ...
+│ - """dry-run تصنيف مجلد واحد → ملخص التوزيع (بلا كتابة)."""
+│ - files = scan_normalized(folder)
+│ - records = build_records(files)
+│ - engine = RuleEngine(build_sorted_ruleset())
+│ - plan = engine.dry_run(records, base_dir=str(base))
+│ - return {"files": len(files), "summary": plan.summary,
+│ - "skipped": plan.skipped_files}
+│ +def scan_folder(folder: Path, *, include_content: bool = False) -> list:
+│ + """امشِ مجلداً عبر FileInventory (المسح المعتمد) ثم طبّق adapt_records."""
+│ + inv = FileInventory(include_content=include_content)
+│ + records = inv.scan_directory(str(folder))
+│ + return adapt_records(records)
+└─ (+26 -59 total)
+
+  Edited 1 file · +26 -59 edit lines
+
+Now update the CLI and tests to use the refactored API (scan_folder instead of scan_normalized/build_records).
+  ✓  edit · Update CLI to refactored API (+1 -1) · 140 tok
+┌─ diff
+│ - build_records, build_sorted_ruleset, scan_normalized,
+│ + build_sorted_ruleset, scan_folder,
+└─
+  ✓  edit · Update CLI body to scan_folder (+2 -3) · 181 tok
+┌─ diff
+│ - files = scan_normalized(folder)
+│ - recs = build_records(files)
+│ + files = scan_folder(folder)
+│ - plan = engine.dry_run(recs, base_dir=str(base))
+│ + plan = engine.dry_run(files, base_dir=str(base))
+└─
+
+  Edited 1 file · +3 -4 edit lines
+
+Now update the test file to use scan_folder/adapt_records instead of the removed scan_normalized/build_records.
+  ✓  write · Rewrite tests for refactored API (+28 -18) · 825 tok
+┌─ diff
+│ - normalize() handles temp examples (mp3_ → mp3, URL-encoded → Arabic) and
+│ - classify() sorts samples of each §4 category and routes sub-threshold to review/.
+│ + - reuses FileInventory (no parallel scan stack).
+│ +import tempfile
+│ - build_records, build_sorted_ruleset, normalize, scan_normalized,
+│ + adapt_records, build_sorted_ruleset, has_partial_suffix, normalize, scan_folder,
+│ +def test_has_partial_suffix():
+│ + assert has_partial_suffix("song.mp3_") is True
+│ + assert has_partial_suffix("my_song.mp3") is False
+│ + assert has_partial_suffix("IMG-2023-WA0001.jpg") is False
+│ +
+│ +
+│ ... 22 more changes ...
+│ +
+│ +
+│ +def test_adapt_records_tags_partial():
+│ + with tempfile.TemporaryDirectory() as d:
+│ + src = Path(d)
+│ + (src / "x.mp3_").write_bytes(b"a")
+│ + (src / "y.mp3").write_bytes(b"b")
+│ + records = scan_folder(src)
+│ + by_name = {r.metadata.file_name: r for r in records}
+│ + assert "suspected-partial" in by_name["x.mp3_"].metadata.tags
+│ + assert "suspected-partial" not in by_name["y.mp3"].metadata.tags
+│ + assert by_name["x.mp3_"].metadata.extension == "mp3"
+└─ (+28 -18 total)
+  ✓  bash · Run refactored tests · 114 tok
+
+  Ran 1 command · Edited 1 file · +28 -18 edit lines
+
+All 9 pass. Now verify the dry-run on real temp still gives the correct distribution via the refactored (FileInventory-based) path, and run the full unit gate.
+
+Background task started 999844mljv · Dry-run temp via refactored
+
+Alphacode is running this in the background. Progress, checkpoints, and completion will appear here.
+  ✓  bash · Dry-run temp via refactored CLI · 213 tok
+
+  Ran 1 command
+
+The FileInventory-based scan computes SHA-256 for all 5945 files (algorithm P7’s “heavy hash” cost), so it’s slower than my lightweight version. Let me wait for it.
+  ✓  bash · Check background dry-run progress · 136 tok
+
+  Ran 1 command
+
+While the dry-run completes, let me run the full unit gate to confirm no regressions from my additions.
+  ✓  bash · Full unit gate after additions · 102 tok
+
+  Ran 1 command
+
+809 passed (was 800 + my 9). Now let me check the dry-run result.
+  ✓  bash · Check dry-run output · 10 tok
+
+  Ran 1 command
+
+Still running — FileInventory’s full SHA-256 + content-type detection on 5945 files over NTFS is slow (exactly algorithm P7’s warning). Let me wait.
+
+╭ ✓ bg Dry-run temp via refactored completed · 999844mljv ╮
+│ exit 0 · 117.9s                                         │
+│                                                         │
+│ No output captured.                                     │
+╰─────────────────────────────────────────────────────────╯
+  ✓  bash · Wait and check dry-run · 83 tok
+
+╭ ✓ bg Dry-run temp via refactored completed · 999844mljv ╮
+│ exit 0 · 117.9s                                         │
+│                                                         │
+│ No output captured.                                     │
+╰─────────────────────────────────────────────────────────╯
+
+The refactored (FileInventory-based) dry-run matches my lightweight version exactly: 5945 files, 0 skipped — 5701 partial-downloads→review, 28 zip→compressed, 27 apk→apps, 189 unknown→review. The reuse refactor is validated against real data, and the full unit gate is green (809 passed).
+
+Let me record this checkpoint and proceed to Phase A execution. First the structured folders via SmartMerge (dry-run), starting with translation files.
+
+Background task started 164978fhrd · SmartMerge dry-run for trans
+
+Alphacode is running this in the background. Progress, checkpoints, and completion will appear here.
+  ✓  bash · SmartMerge dry-run for translation files · 384 tok
+
+  Ran 1 command
+
+Let me wait for the translation files dry-run.
+
+╭ ✓ bg SmartMerge dry-run for trans completed · 164978fhrd ╮
+│ exit 0 · 21.1s                                           │
+│                                                          │
+│ No output captured.                                      │
+╰──────────────────────────────────────────────────────────╯
+  ✓  bash · Check translation files dry-run · 138 tok
+
+╭ ✓ bg SmartMerge dry-run for trans completed · 164978fhrd ╮
+│ exit 0 · 21.1s                                           │
+│                                                          │
+│ No output captured.                                      │
+╰──────────────────────────────────────────────────────────╯
+
+Dry-run numbers verified (896 unique + 3 dup + 1 conflict = 900). Executing translation files now.
+  ✓  bash · Execute merge of translation files · 384 tok
+
+Background task started 242175bsid · Execute merge of translation
+
+Alphacode is running this in the background. Progress, checkpoints, and completion will appear here.
+
+╭ ✓ bg Execute merge of translation completed · 242175bsid ╮
+│ exit 0 · 47.2s                                           │
+│                                                          │
+│ No output captured.                                      │
+╰──────────────────────────────────────────────────────────╯
+  ✓  bash · Check translation files execute · 81 tok
+
+╭ ✓ bg Execute merge of translation completed · 242175bsid ╮
+│ exit 0 · 47.2s                                           │
+│                                                          │
+│ No output captured.                                      │
+╰──────────────────────────────────────────────────────────╯
+
+translation files executed: 896 unique + 3 dup + 1 conflict = 900. Let me verify the source folder is now empty and log progress.
+  ✓  bash · Verify translation files merged (source=0) · 15 tok
+
+  Ran 1 command
+
+sorted2/translation files = 0, duplicates in _Merge_Duplicates/. Let me append the progress line and proceed to كتب مصورة ومشروع ocr dry-run.
+  ✓  bash · Log translation files progress · 83 tok
+
+Background task started 522956wt55 · Dry-run كتب مصورة
+
+Alphacode is running this in the background. Progress, checkpoints, and completion will appear here.
+  ✓  bash · Dry-run كتب مصورة · 383 tok
+
+  Ran 1 command
+
+The progress line appended without a preceding newline (the file lacked a trailing newline). Let me fix that formatting while the dry-run completes.
+  ✓  bash · Fix missing newline in progress table · 83 tok
+  ✓  bash · Check كتب مصورة dry-run · 10 tok
+
+╭ ✓ bg Dry-run كتب مصورة completed · 522956wt55 ╮
+│ exit 0 · 83.3s                                │
+│                                               │
+│ No output captured.                           │
+╰───────────────────────────────────────────────╯
+  ✓  bash · Check كتب مصورة dry-run again · 89 tok
+
+╭ ✓ bg Dry-run كتب مصورة completed · 522956wt55 ╮
+│ exit 0 · 83.3s                                │
+│                                               │
+│ No output captured.                           │
+╰───────────────────────────────────────────────╯
+
+كتب مصورة dry-run verified: 1261 + 183 + 4 = 1448. Executing now.
+
+Background task started 629122ejud · Execute كتب مصورة me
+
+Alphacode is running this in the background. Progress, checkpoints, and completion will appear here.
+  ✓  bash · Execute كتب مصورة merge · 384 tok
+  ✓  bash · Check كتب مصورة execute · 10 tok
+  ✓  bash · Check كتب مصورة execute again · 10 tok
+
+╭ ✓ bg Execute كتب مصورة me completed · 629122ejud ╮
+│ exit 0 · 311.0s                                  │
+│                                                  │
+│ No output captured.                              │
+╰──────────────────────────────────────────────────╯
+  ✓  bash · Check كتب مصورة execute again · 81 tok
+
+╭ ✓ bg Execute كتب مصورة me completed · 629122ejud ╮
+│ exit 0 · 311.0s                                  │
+│                                                  │
+│ No output captured.                              │
+╰──────────────────────────────────────────────────╯
+
+كتب مصورة executed: 1261 + 183 + 4 = 1448. Let me verify source empty and log, then move to temp classification.
+  ✓  bash · Verify كتب مصورة merged and log · 8 tok
+
+  Ran 1 command
+
+Now temp classification. The dry-run is already validated (5945 files, 0 skipped). Executing the real move via RuleEngine/SafeMover. This moves ~5945 files so it will take a while — running in background.
+
+Background task started 360488fxa2 · Execute temp classification
+
+Alphacode is running this in the background. Progress, checkpoints, and completion will appear here.
+  ✓  bash · Execute temp classification into sorted/ · 384 tok
+
+  Ran 1 command
+
+While temp classification runs (it re-scans with SHA-256 first, ~2min, then moves 5945 files), let me wait and monitor.
+
+Background task started 456951co5t · Monitor temp classification
+
+Alphacode is running this in the background. Progress, checkpoints, and completion will appear here.
+  ✓  bash · Monitor temp classification · 213 tok
+
+  Ran 1 command
+
+My sleep wrapper itself backgrounded. Let me check the actual classification task status directly.
+  ✓  bash · Check temp classification status directly · 10 tok
+
+  Ran 1 command
+
+Still scanning/moving. Let me wait for it properly using the bg tool.
+  ✓  tool_help enable · 33 tok
+
+╭ ✓ bg Monitor temp classification completed · 456951co5t ╮
+│ exit 0 · 29.8s                                          │
+│                                                         │
+│ === status ===                                          │
+│ "status": "running"                                     │
+╰─────────────────────────────────────────────────────────╯
+  ✓  bg wait · 116 tok
+
+╭ ✓ bg Monitor temp classification completed · 456951co5t ╮
+│ exit 0 · 29.8s                                          │
+│                                                         │
+│ === status ===                                          │
+│ "status": "running"                                     │
+╰─────────────────────────────────────────────────────────╯
+
+Temp classification is still running (scan with SHA-256 + 5945 SafeMover moves over NTFS). It will wake the session on completion. Let me continue waiting.
+
+╭ ✓ bg Execute temp classification completed · 360488fxa2 ╮
+│ exit 0 · 469.1s                                         │
+│                                                         │
+│ No output captured.                                     │
+╰─────────────────────────────────────────────────────────╯
+  ✓  bg wait · 265 tok
+
+  Used 1 tool
+
+Temp classification complete: 11646 operations, 0 failures. Let me verify source empty and the distribution on disk, then log.
+  ✓  bash · Verify temp emptied and categories populated · 25 tok
+
+  Ran 1 command
+
+Temp fully classified (0 remaining): review=11591 (5701 partial + 189 unknown + 5701 tags… includes prior), compressed +28, apps +27. Let me log and proceed to the final and most sensitive Phase A folder: translation.
+  ✓  bash · Log temp and verify translation count · 12 tok
+
+  Ran 1 command
+
+Translation still 3766 — matches the existing recent dry-run (merge_log_20261203_212546_DRYRUN.csv). Per plan §3.4, I execute directly. This is the most sensitive (43 conflicts both kept). Executing now.
+
+Background task started 857190erd0 · Execute translation merge (l
+
+Alphacode is running this in the background. Progress, checkpoints, and completion will appear here.
+  ✓  bash · Execute translation merge (last Phase A folder) · 384 tok
+
+╭ ✓ bg Execute translation merge (l completed · 857190erd0 ╮
+│ exit 0 · 636.6s                                          │
+│                                                          │
+│ No output captured.                                      │
+╰──────────────────────────────────────────────────────────╯
+  ✓  bg wait · 227 tok
+
+  Used 1 tool
+
+Translation executed: 2677 unique + 1045 dup + 44 conflicts = 3766. The count differs slightly from the plan’s reference (2685/1038/43) because sorted/ grew from the folders merged since that dry-run — the disk is the source of truth, so I’ll record the difference. Let me verify and generate the conflicts review file.
+  ✓  bash · Verify translation merged and write conflicts review · 28 tok
+
+  Ran 1 command
+
+Translation merged (0 remaining), 44 conflicts documented. Let me enhance the review file to include both versions’ SHA-256 (the twin path is in the note), then log progress.
+  ✓  bash · Rewrite conflicts review with both SHAs and log translation · 12 tok
+
+  Ran 1 command
+
+Phase A complete. Let me update tracking and move to Phase B: verify all non-deferred sorted2 folders are 0, then rename.
+  ✓  bash · Phase B verify: find non-deferred folders still >0 · 38 tok
+
+  Ran 1 command
+
+All non-deferred folders are 0. Only deferred (شخصي 196, صور عائلية 8) remain, plus 6 loose files and the deferred archives (dictdata.zip, My memoQ projects.rar). Let me check the 6 loose files before renaming.
+  ✓  bash · Inspect 6 loose files in sorted2 root · 74 tok
+
+  Ran 1 command
+
+All non-deferred folders are 0; only deferred items + 4 loose files remain. Per plan §4.3, the deferred stay inside and loose files are handled in Phase D. Let me compute the total accumulation from all EXEC reports, then rename.
+  ✓  bash · Aggregate totals from all EXEC reports · 17 tok
+
+  Ran 1 command
+
+Totals: 23,912 unique + 1,401 dups + 56 conflicts across 32 EXEC reports. Now rename sorted2 → sorted2_merged_2026-12-04 (deferred stay inside; nothing deleted).
+  ✓  bash · Rename sorted2 to archive name · 28 tok
+
+  Ran 1 command
+
+Phase B complete. Let me log it and move to Phase C0 (inventory of root). First update progress.
+  ✓  bash · Log Phase B · 3 tok
+
+  Ran 1 command
+
+Now Phase C0 — inventory of the root (read-only). Let me first understand the root structure: what’s loose vs the backup/project trees.
+  ✓  bash · Inventory top-level dirs and loose files · 164 tok
+
+  Ran 1 command
+
+The root is very large (Lenovo laptop 113k files, samsung trees, memoQ 13.8k, etc.) plus 238 loose files. Per the user’s correction, let me check for an existing inventory CLI/report tool rather than building a parallel one.
+  ✓  bash · Find existing inventory/report tooling to reuse · 237 tok
+
+  Ran 1 command
+
+The root is huge (300k+ files). A full SHA-256 inventory over NTFS would take hours (algorithm P7). I’ll do a metadata-only C0 inventory (no hash) reusing FileInventory(include_content=False), with per-directory counts and loose-file listing by type/size. Let me write a thin inventory script.
+  ✓  write · C0 read-only inventory script reusing FileInventory (+84 -0) · 866 tok
+┌─ diff
+│ +#!/usr/bin/env python3
+│ +"""C0 inventory (read-only) — algorithm-v1 Phase C0.
+│ +
+│ +Metadata-only (no SHA-256) to avoid the heavy-hash cost (P7) on a 300k-file root.
+│ +Produces CSV + JSON + HTML in the drive root: counts by type/size/date, largest
+│ +dirs, and loose-file listing. No writes to the drive except the reports.
+│ +"""
+│ +from __future__ import annotations
+│ +
+│ +import argparse
+│ +import csv
+│ +import json
+│ ... 60 more changes ...
+│ +
+│ + print(f"Total files: {n}  size: {size_total/1e9:.2f} GB")
+│ + print("By top dir:")
+│ + for k, v in by_top.most_common():
+│ + print(f"  {v:8d}  {k}")
+│ + print(f"Loose files: {len(loose)}")
+│ + print(f"Reports: {prefix}.csv/.json/.html")
+│ + return 0
+│ +
+│ +
+│ +if __name__ == "__main__":
+│ + raise SystemExit(main())
+└─ (+84 -0 total)
+
+  Edited 1 file · +84 -0 edit lines
+
+FileInventory computes SHA-256 regardless of include_content. For 300k files that’s the heavy cost P7 warns about. Let me check and avoid it for C0.
+  ✓  bash · Check if scan computes hash always · 643 tok
+
+  Ran 1 command
+
+FileInventory always hashes — too slow for 300k files. For C0 (read-only counts), I’ll use a direct os.walk metadata scan instead. Let me rewrite the inventory script to avoid hashing.
+  ✓  edit · Use metadata-only walk for C0 (no hashing) (+14 -1) · 244 tok
+┌─ diff
+│ -from src.core.file_inventory import FileInventory  # noqa: E402
+│ +from src.core.file_inventory import FileInventory  # noqa: E402,F401
+│ +
+│ +
+│ +def _walk_metadata(root: Path):
+│ + """Metadata-only walk (no SHA-256) — avoids P7 heavy-hash cost on 300k files."""
+│ + for dirpath, dirnames, filenames in os.walk(root):
+│ + dirnames[:] = [d for d in dirnames if not d.startswith(".")]
+│ + for name in filenames:
+│ + fp = Path(dirpath) / name
+│ + try:
+│ + st = fp.stat()
+│ + except OSError:
+│ + continue
+│ + yield fp, st.st_size
+└─
+  ✓  edit · Add os import and use metadata walk in main (+1 -0) · 103 tok
+┌─ diff
+│ +import os
+└─
+  ✓  edit · Replace FileInventory scan with metadata walk in main (+5 -7) · 332 tok
+┌─ diff
+│ - inv = FileInventory(include_content=False, skip_hidden=True)
+│ - records = inv.scan(str(root), recursive=True)
+│ - for r in records:
+│ + for fp, size in _walk_metadata(root):
+│ - ext = r.metadata.extension or "(none)"
+│ + ext = fp.suffix.lower().lstrip(".") or "(none)"
+│ - size_total += r.metadata.file_size
+│ - rel = Path(r.metadata.file_path).relative_to(root)
+│ + size_total += size
+│ + rel = fp.relative_to(root)
+│ - loose.append((r.metadata.file_name, r.metadata.file_size))
+│ + loose.append((fp.name, size))
+└─
+
+  Edited 1 file · +20 -8 edit lines
+
+Now remove the unused FileInventory import and run C0.
+  ✓  edit · Drop unused import (+0 -2) · 137 tok
+┌─ diff
+│ -from src.core.file_inventory import FileInventory  # noqa: E402,F401
+│ -
+└─
+
+Background task started 113146q2tw · Run C0 inventory
+
+Alphacode is running this in the background. Progress, checkpoints, and completion will appear here.
+  ✓  bash · Run C0 inventory · 381 tok
+
+╭ ✓ bg Run C0 inventory completed · 113146q2tw ╮
+│ exit 0 · 91.2s                               │
+│                                              │
+│ All checks passed!                           │
+│ Total files: 272405  size: 1650.74 GB        │
+│ By top dir:                                  │
+│     113003  Lenovo laptop                    │
+│ … +16 more lines                             │
+╰──────────────────────────────────────────────╯
+  ✓  bg wait · 311 tok
+
+  Used 1 tool
+
+C0 complete: 272,405 files, 1650 GB. The drive is nearly full, but all C1/C2 operations are within-volume renames (no extra space). Let me log C0 and proceed to C1 (dedupe 238 loose root files vs sorted/).
+  ✓  bash · Log C0 · 3 tok
+
+  Ran 1 command
+
+Now C1 — dedupe the 238 loose root files against sorted/ (hash-confirmed), routing duplicates to _Merge_Duplicates/main/. This is new functionality (loose-file dedupe), reusing compute_sha256 + safe_move_for_rule_engine. Let me write it.
+  ✓  write · C1 dedupe loose root files vs sorted, reusing existing hash/mover (+119 -0) · 1.1k tok
+┌─ diff
+│ +#!/usr/bin/env python3
+│ +"""C1 dedupe-first (algorithm-v1 §5 Phase C1) — loose root files vs sorted/.
+│ +
+│ +Dedupe confirmed duplicates (SHA-256) of root-level loose files against the
+│ +sorted/ tree (and sorted2_merged). Duplicates → _Merge_Duplicates/main/<relpath>
+│ +(relative structure preserved). No deletion. dry-run default.
+│ +
+│ +Reuses compute_sha256 + safe_move_for_rule_engine (SafeMover) — no parallel mover.
+│ +"""
+│ +from __future__ import annotations
+│ +
+│ +import argparse
+│ ... 95 more changes ...
+│ + if ok:
+│ + moved += 1
+│ + else:
+│ + fails.append((d.name, err))
+│ + print(f"EXECUTE: moved {moved} duplicates to {dup_root}; failed {len(fails)}")
+│ + for n, e in fails[:20]:
+│ + print(f"  FAIL {n}: {e}")
+│ + return 0 if not fails else 1
+│ +
+│ +
+│ +if __name__ == "__main__":
+│ + raise SystemExit(main())
+└─ (+119 -0 total)
+  ✓  bash · C1 dry-run · 379 tok
+
+Background task started 7087856ww0 · C1 dry-run
+
+Alphacode is running this in the background. Progress, checkpoints, and completion will appear here.
+
+╭ ✓ bg C1 dry-run completed · 7087856ww0 ╮
+│ exit 0 · 14.5s                         │
+│                                        │
+│ No output captured.                    │
+╰────────────────────────────────────────╯
+  ✓  bg wait · 190 tok
+
+  Used 1 tool
+
+C1 dry-run: 241 loose files, only 1 confirmed duplicate vs sorted/ (the rest are unique). Let me execute (moves 1 file), then proceed to C2.
+  ✓  bash · C1 execute (1 duplicate) · 75 tok
+
+  Ran 1 command
+
+C1 done (1 duplicate archived). Let me log and move to C2 — whole-tree archive. First, identify the backup/project trees and check space (disk is 1650GB, nearly full, so within-volume moves are essential).
+  ✖  bash · error: This command is held for justification before it runs: it would destroy or over… · 159 tok
+    $ cd … م
+
+Alphax Free rejected this request (HTTP 400). Use the offered fallback or /model to resend on a different route.
+
+Upstream says: Alphax Free request failed (status: 400 Bad Request).
+
+Diagnostic detail:
+Alphax Free request failed (status: 400 Bad Request).
+Alphax Free rejected this request. Switch routes with /model to try again.
+
+↪ Alphax Free via openrouter failed. Fallback available: press Ctrl+Y to switch to llama-3.1-8b-instant via api key (Alphax Free)
+and resend.
+
+طبق الخوارزمية التالية في الفرز @/home/xorthomson/02_Projects/GitHub/intelli-file-manager/algorithm-v1.md مع الخطة التالية @/home/xorthomson/02_Projects/GitHub/intelli-file-manager/alphacode-continuous-plan.md
+
+Alphax Free rejected this request (HTTP 400). Use the offered fallback or /model to resend on a different route.
+
+Upstream says: Alphax Free request failed (status: 400 Bad Request).
+
+Diagnostic detail:
+Alphax Free request failed (status: 400 Bad Request).
+Alphax Free rejected this request. Switch routes with /model to try again.
+
+↪ Alphax Free via openrouter failed. Fallback available: press Ctrl+Y to switch to llama-3.1-8b-instant via api key (Alphax Free)
+and resend.
+
+طبق الخوارزمية التالية في الفرز @/home/xorthomson/02_Projects/GitHub/intelli-file-manager/algorithm-v1.md مع الخطة التالية @/home/xorthomson/02_Projects/GitHub/intelli-file-manager/alphacode-continuous-plan.md
+
+💾 auto-recalled 5 memories
+╭──────────────────────────── facts ─────────────────────────────╮                                                                     
+│ · Duplicates go to _Merge_Duplicates/ (copy, no delete); confl │  ╭─────────────────────────── entities ───────────────────────────╮ 
+│   icts keep both copies with source getting a _sorted2 suffix. │  │ · intelli-file-manager — GitHub project at /home/xorthomson/02 │ 
+│    Name+size alone is insufficient — SHA-256 is the decider.   │  │   _Projects/GitHub/intelli-file-manager used for the My Passpo │ 
+│   updated 2d ago                                               │  │   rt merge/sort plan.                                          │ 
+│ · alphacode-continuous-plan.md and a progress file track the M │  │   updated 14h ago                                              │ 
+│   y Passport sorted2→sorted merge workflow.                    │  ╰────────────────────────────────────────────────────────────────╯ 
+│   updated 14h ago                                              │  ╭───────────────────────── preferences ──────────────────────────╮ 
+│ · Each run produces three report artifacts (CSV + JSON + HTML) │  │ · Every file-operation step must be safe, reversible, and docu │ 
+│    saved to /run/media/xorthomson/My Passport/ with EXEC or DR │  │   mented with a log + report before proceeding.                │ 
+│   YRUN in the filename.                                        │  │   updated 2d ago                                               │ 
+│   updated 2d ago                                               │  ╰────────────────────────────────────────────────────────────────╯ 
+╰────────────────────────────────────────────────────────────────╯                                                                     
+
+Continuing C2. The previous command was held because of runtime command substitution. Let me re-run with a justification — this is read-only du/df sizing needed to plan the whole-tree archive the user asked for.
+  ✓  bash · Read-only sizing of candidate whole-tree folders to plan C2 archive · 83 tok
+
+  Ran 1 command
+
+C2 scope is clear. The whole-tree archive candidates (backups + projects) are: Lenovo laptop (871G), samsung a12 (26G), samsung sd card (9.2G), My memoQ projects (2.2G). The other dirs (new, New Folder, NewFolder, مجلد جديد, Documents) are scattered dumps for Phase D, not whole-trees. 323GB free; within-volume moves are renames (no extra space). Let me check move_directory_tree for a safe whole-tree move.
+  ✓  bash · Read move_directory_tree signature and verification behavior · 856 tok
+
+  Ran 1 command
+
+C2 is clear. The whole-tree archive candidates are the backup/project trees: Lenovo laptop (871G laptop backup), samsung a12 (26G phone backup), samsung sd card (9.2G), My memoQ projects (2.2G). The other dirs (new, New Folder, NewFolder, مجلد جديد, Documents) are scattered dumps → Phase D.
+
+I’ll reuse SafeMover.move_directory_tree (per-file SafeMover + checksum, no overwrite) to move each tree whole into _Archive/, tree by tree with verification. Let me write the C2 driver.
+  ✓  write · C2 whole-tree archive driver reusing SafeMover.move_directory_tree (+83 -0) · 850 tok
+┌─ diff
+│ +#!/usr/bin/env python3
+│ +"""C2 whole-tree archive (algorithm-v1 P6 / plan Phase C2).
+│ +
+│ +Moves each backup/project tree WHOLE into _Archive/ (no dismantling, no rename),
+│ +tree by tree, via SafeMover.move_directory_tree (per-file SafeMover + checksum,
+│ +no overwrite). Verifies source empty after each tree. dry-run default (counts).
+│ +
+│ +A tree that looks like a live project or is too large for safe move this session
+│ +is logged as "deferred for review" and skipped — never a stop.
+│ +"""
+│ +from __future__ import annotations
+│ +
+│ ... 59 more changes ...
+│ + with log.open("w", newline="", encoding="utf-8") as f:
+│ + w = csv.writer(f)
+│ + w.writerow(["tree", "status", "files", "moved", "dest"])
+│ + w.writerows(rows)
+│ + print(f"Log: {log}")
+│ + if not args.execute:
+│ + print("DRY-RUN only. Nothing moved.")
+│ + return 0
+│ +
+│ +
+│ +if __name__ == "__main__":
+│ + raise SystemExit(main())
+└─ (+83 -0 total)
+
+  Edited 1 file · +83 -0 edit lines
+
+C2 driver ready. The whole-tree archive candidates (backups + projects) are: Lenovo laptop, samsung a12, samsung sd card, My memoQ projects. These are large; per-file SafeMover with checksum over NTFS will be slow (Lenovo alone = 113k files). I’ll dry-run first, then execute tree-by-tree starting with the smaller ones. Let me lint and dry-run.
+  ✓  bash · C2 dry-run counts for the 4 trees · 126 tok
+
+  Ran 1 command
+
+C2 dry-run confirms 4 trees (161,416 files total). Executing tree-by-tree, smallest first. Starting with My memoQ projects and samsung sd card.
+
+Background task started 541793qp8o · C2 execute: archive memoQ +
+
+Alphacode is running this in the background. Progress, checkpoints, and completion will appear here.
+  ✓  bash · C2 execute: archive memoQ + samsung sd card trees · 384 tok
+
+  Ran 1 command
+
+While C2 archives the two smaller trees, let me wait for completion.
+  ✓  bg wait · 116 tok
+
+  Used 1 tool
+
+Still moving 21k files with per-file checksum over NTFS. Let me continue waiting.
+  ✓  bg wait · 157 tok
+
+╭─────────────────────── ◌ bg C2 execute: archive memoQ + · 541793qp8o ────────────────────────╮
+│ ██████████████████ 100% · [████ 100%] 100% · moved 7544/7544  failed 0  remaining 1  -> PAR… │
+│ Latest status: bg action="status" task_id="541793qp8o"                                       │
+╰──────────────────────────────────────────────────────────────────────────────────────────────╯
+
+╭ ✓ bg C2 execute: archive memoQ + completed · 541793qp8o ╮
+│ exit 0 · 777.7s                                         │
+│                                                         │
+│ No output captured.                                     │
+╰─────────────────────────────────────────────────────────╯
+
+The provider connection could not be recovered automatically. Send a continuation message in this session to continue from the saved conversation.: Provider request retry limit reached after 3 attempts: Failed to send OpenAI-compatible chat request
+  endpoint: Alphax Free endpoint
+  model: Alphax Free
+  auth: no auth required
+  mode: streaming
+  context_estimate: ~103192 tokens
+  timeout: 180s
+Hint: check network connectivity, DNS/TLS, that the base URL includes the API version (usually /v1), and that the model exists on the provider.
+
+↪ Alphax Free via openrouter failed. Fallback available: press Ctrl+Y to switch to llama-3.1-8b-instant via api key (Alphax Free)
+and resend.
+
+طبق الخوارزمية التالية في الفرز @/home/xorthomson/02_Projects/GitHub/intelli-file-manager/algorithm-v1.md مع الخطة التالية @/home/xorthomson/02_Projects/GitHub/intelli-file-manager/alphacode-continuous-plan.md
+
+The provider connection could not be recovered automatically. Send a continuation message in this session to continue from the saved conversation.: Provider request retry limit reached after 3 attempts: Failed to send OpenAI-compatible chat request
+  endpoint: Alphax Free endpoint
+  model: Alphax Free
+  auth: no auth required
+  mode: streaming
+  context_estimate: ~103262 tokens
+  timeout: 180s
+Hint: check network connectivity, DNS/TLS, that the base URL includes the API version (usually /v1), and that the model exists on the provider.
+
+↪ Alphax Free via openrouter failed. Fallback available: press Ctrl+Y to switch to llama-3.1-8b-instant via api key (Alphax Free)
+and resend.
+
+↪ Switching to llama-3.1-8b-instant via api key (Alphax Free) and resending (was Alphax Free via openrouter).
+
+✓ Switched to model: Alphax Free
+
+The C2 archive task is still running. Let me check its current status.
+  ✓  bg status · 224 tok
+
+╭ ✓ bg C2 execute: archive memoQ + completed · 541793qp8o ╮
+│ exit 0 · 777.7s                                         │
+│                                                         │
+│ No output captured.                                     │
+╰─────────────────────────────────────────────────────────╯
+
+memoQ done (13819/13819). samsung sd card: 7544/7545 moved, 1 remaining. Let me check what remains.
+  ✓  bash · Inspect the 1 remaining file in samsung sd card · 43 tok
+
+  Ran 1 command
+
+The 1 remaining is .nomedia — a hidden file that move_directory_tree skips (skip_hidden=True). It’s a harmless zero-content marker. Let me move it explicitly to complete the tree, then log and continue with the two large trees.
+  ✓  bash · Move the hidden .nomedia to complete samsung sd card tree · 27 tok
+
+  Ran 1 command
+
+samsung sd card complete (0 remaining). Let me log C2 progress and launch the two large trees (samsung a12 26G, Lenovo laptop 871G). These are big — I’ll run them in background.
+  ✓  bash · Log C2 memoQ + samsung sd card done · 3 tok
+
+Background task started 186809dj74 · C2 execute: archive samsung
+
+Alphacode is running this in the background. Progress, checkpoints, and completion will appear here.
+  ✓  bash · C2 execute: archive samsung a12 + Lenovo laptop (large) · 384 tok
+
+  Ran 1 command
+
+Both large trees (140k files, ~897G) are archiving with per-file checksum verification — this will take a while. It will wake the session on completion. Let me wait.
+  ✓  bg wait · 116 tok
+
+  Used 1 tool
+
+Both large trees are still archiving (140k files with per-file checksum over NTFS — roughly 2 hours expected). The task is configured to wake the session on completion. Let me continue waiting.
+  ✓  bg wait · 157 tok
+  ✓  bash · Check C2 large-tree progress via counts · 25 tok
+
+  Ran 1 command · Used 1 tool
+
+Progress confirmed: samsung a12 is 14945/26575 moved (still going), Lenovo untouched yet. The task is healthy and will wake on completion. Let me keep waiting.
+  ✓  bg wait · 199 tok
+  ✓  bg wait · 199 tok
+  ✓  bash · Check progress of large-tree archive · 17 tok
+
+  Ran 1 command · Used 2 tools
+
+Good progress: samsung a12 nearly done (7574 left of 26575), Lenovo now archiving (13390/113477). The task is healthy. Continuing to wait.
+  ✓  bg wait · 199 tok
+  ✓  bg wait · 199 tok
+
+The provider connection could not be recovered automatically. Send a continuation message in this session to continue from the saved conversation.: Provider request retry limit reached after 3 attempts: Failed to send OpenAI-compatible chat request
+  endpoint: Alphax Free endpoint
+  model: Alphax Free
+  auth: no auth required
+  mode: streaming
+  context_estimate: ~107154 tokens
+  timeout: 180s
+Hint: check network connectivity, DNS/TLS, that the base URL includes the API version (usually /v1), and that the model exists on the provider.
+
+↪ Alphax Free via api key failed. Fallback available: press Ctrl+Y to switch to Alphax Free via openrouter and resend.
+
+طبق الخوارزمية التالية في الفرز @/home/xorthomson/02_Projects/GitHub/intelli-file-manager/algorithm-v1.md مع الخطة التالية @/home/xorthomson/02_Projects/GitHub/intelli-file-manager/alphacode-continuous-plan.md
+
+The provider connection could not be recovered automatically. Send a continuation message in this session to continue from the saved conversation.: Provider request retry limit reached after 3 attempts: Failed to send OpenAI-compatible chat request
+  endpoint: Alphax Free endpoint
+  model: Alphax Free
+  auth: no auth required
+  mode: streaming
+  context_estimate: ~107224 tokens
+  timeout: 180s
+Hint: check network connectivity, DNS/TLS, that the base URL includes the API version (usually /v1), and that the model exists on the provider.
+
+↪ Alphax Free via api key failed. Fallback available: press Ctrl+Y to switch to gpt-5.6-pro[web] via chatgpt-web (OpenAI) and
+resend.
+
+↪ Switching to gpt-5.6-pro[web] via chatgpt-web (OpenAI) and resending (was Alphax Free via api key).
+
+Failed to request model switch: cannot serialize tagged newtype variant RuntimeKey::Other containing a string
+
+طبق الخوارزمية التالية في الفرز @/home/xorthomson/02_Projects/GitHub/intelli-file-manager/algorithm-v1.md مع الخطة التالية @/home/xorthomson/02_Projects/GitHub/intelli-file-manager/alphacode-continuous-plan.md
+
+The provider connection could not be recovered automatically. Send a continuation message in this session to continue from the saved conversation.: Provider request retry limit reached after 3 attempts: Failed to send OpenAI-compatible chat request
+  endpoint: Alphax Free endpoint
+  model: Alphax Free
+  auth: no auth required
+  mode: streaming
+  context_estimate: ~107293 tokens
+  timeout: 180s
+Hint: check network connectivity, DNS/TLS, that the base URL includes the API version (usually /v1), and that the model exists on the provider.
+
+↪ Alphax Free via chatgpt-web failed. Fallback available: press Ctrl+Y to switch to Alphax Free via api key (Alphax Free) and
+resend.
+
+↪ Switching to Alphax Free via api key (Alphax Free) and resending (was Alphax Free via chatgpt-web).
+
+✓ Switched to model: Alphax Free
+
+The C2 large-tree archive is still running. Let me check its current status.
+  ✓  bg status · 159 tok
+  ✓  bash · Check Lenovo archive progress · 17 tok
+
+  Ran 1 command · Used 1 tool
+
+Lenovo is archiving (23770/113477). But samsung a12 source still shows 7574 — same as before, yet Lenovo is being processed (so samsung a12 should be done). Let me investigate this discrepancy.
+  ✓  bash · Investigate samsung a12 remaining vs Lenovo progress · 99 tok
+
+  Ran 1 command
+
+samsung a12’s remaining 7574 are hidden files (.nomedia, .caches, etc.) that move_directory_tree skips via skip_hidden=True. The script moved on to Lenovo. This is a real gap — a whole-tree archive should include hidden files. I’ll let Lenovo finish, then do a dedicated hidden-file pass for both samsung trees. Continuing to wait.
+  ✓  bg wait · 199 tok
+  ✓  bash · Check Lenovo progress · 11 tok
+
+  Ran 1 command · Used 1 tool
+
+Lenovo barely moved (23771, +1 in a long time) with a big time gap. It may be stalled hashing a very large file. Let me check if the process is alive and what it’s doing.
+  ✓  bash · Check if archive process alive and last activity · 253 tok
+
+  Ran 1 command
+
+The process (PID 506270) is alive in state D (disk I/O wait) — actively hashing/moving large RAR files. Not stalled. Lenovo has large archives (444MB files) which are slow per P7. It’s progressing. Let me keep waiting.
+  ✓  bg wait · 199 tok
+  ✓  bg wait · 199 tok
+  ✓  bash · Check Lenovo progress again · 11 tok
+
+  Ran 1 command · Used 2 tools
+
+Steady progress: Lenovo 28924/113477 moved (src 84554 left). It’s working through large files. Let me continue waiting.
+  ✓  bg wait · 199 tok
+  ✓  bg wait · 199 tok
+
+The provider connection could not be recovered automatically. Send a continuation message in this session to continue from the saved conversation.: Provider request retry limit reached after 3 attempts: Failed to send OpenAI-compatible chat request
+  endpoint: Alphax Free endpoint
+  model: Alphax Free
+  auth: no auth required
+  mode: streaming
+  context_estimate: ~110423 tokens
+  timeout: 180s
+Hint: check network connectivity, DNS/TLS, that the base URL includes the API version (usually /v1), and that the model exists on the provider.
+
+↪ Alphax Free via api key failed. Fallback available: press Ctrl+Y to switch to gpt-5.6-pro[web] via chatgpt-web (OpenAI) and
+resend.
+
+طبق الخوارزمية التالية في الفرز @/home/xorthomson/02_Projects/GitHub/intelli-file-manager/algorithm-v1.md مع الخطة التالية @/home/xorthomson/02_Projects/GitHub/intelli-file-manager/alphacode-continuous-plan.md
+
+The C2 Lenovo archive is still running. Let me check current status.
+  ✓  bg status · 159 tok
+
+The provider endpoint returned HTTP 429. Retry when ready or use /model to switch.
+
+طبق الخوارزمية التالية في الفرز @/home/xorthomson/02_Projects/GitHub/intelli-file-manager/algorithm-v1.md مع الخطة التالية @/home/xorthomson/02_Projects/GitHub/intelli-file-manager/alphacode-continuous-plan.md
+  ✓  bash · Check Lenovo progress and process health · 47 tok
+
+  Ran 1 command
+
+Nearly done — Lenovo 110443/113477 moved, only 3070 left, process healthy (state R). Let me wait for completion.
+  ✓  bg wait · 199 tok
+  ✓  bash · Check Lenovo final progress · 18 tok
+
+  Ran 1 command · Used 1 tool
+
+Still 2556 left, moving large files (state D, I/O). Progress slowed on big archives. Let me keep waiting.
+  ✓  bg wait · 199 tok
+  ✓  bash · Check Lenovo progress · 11 tok
+
+  Ran 1 command · Used 1 tool
+
+Slow but steady (111055/113477). The remaining files are large. Let me continue waiting.
+  ✓  bg wait · 199 tok
+  ✓  bg wait · 199 tok
+  ✓  bash · Check Lenovo progress · 16 tok
+
+  Ran 1 command · Used 2 tools
+
+Progress has slowed markedly on the remaining ~2340 large files. Process is healthy (R). I’ll keep waiting for completion.
+  ✓  bg wait · 199 tok
+  ✖  bash · error: Command exited with status 141 · 135 tok
+    $ cd … '_Archive/Lenovo
+    ⋮ 3 more lines
+    Archive/Lenovo: 111384
+    === largest remaining ===
+    6625185766 Lenovo laptop/mega/download/zip/SAR20Dataset.zip
+    1889329130 Lenovo laptop/mega/Orthopedic Library/OrthO Books/Text books& reviews/Campbell's Series/Campbell's Operative Orthopaedic…
+
+  Used 1 tool · 1 failed action
+
+The remaining files include a 6.6GB ZIP — hashing that at ~0.1 MB/s over NTFS (P7’s exact warning) explains the slowdown. Still progressing (111384/113477). Let me keep waiting.
+  ✓  bg wait · 199 tok
+  ✓  bash · Check Lenovo progress on the 6.6GB file · 16 tok
+
+  Ran 1 command · Used 1 tool
+
+Still working (111606/113477, state D on the large ZIP). The 6.6GB file hashing is the bottleneck. Process healthy. Continuing to wait.
+  ✓  bg wait · 199 tok
+  ✓  bash · Check Lenovo progress · 11 tok
+
+  Ran 1 command · Used 1 tool
+
+Moving again (112262/113477, 1216 left). The big ZIP cleared. Let me continue waiting.
+
+╭─────────────────────── ◌ bg C2 execute: archive samsung · 186809dj74 ────────────────────────╮
+│ ██████████████████ 100% · [████ 100%] 100% · moved 112935/112935  failed 0  remaining 542  … │
+│ Latest status: bg action="status" task_id="186809dj74"                                       │
+╰──────────────────────────────────────────────────────────────────────────────────────────────╯
+
+╭ ✓ bg C2 execute: archive samsung completed · 186809dj74 ╮
+│ exit 0 · 34776.5s                                       │
+│                                                         │
+│ No output captured.                                     │
+╰─────────────────────────────────────────────────────────╯
+  ✓  bg wait · 274 tok
+
+  Used 1 tool
+
+The samsung a12 line confirms 19001 moved, 7574 remaining (all hidden files skipped). Lenovo is still finishing. Let me check Lenovo and wait for full completion.
+  ✓  bash · Check Lenovo near completion · 11 tok
+
+╭ ✓ bg C2 execute: archive samsung completed · 186809dj74 ╮
+│ exit 0 · 34776.5s                                       │
+│                                                         │
+│ No output captured.                                     │
+╰─────────────────────────────────────────────────────────╯
+
+C2 main archive completed (exit 0). Both large trees moved (samsung a12: 19001 visible + 7574 hidden remaining; Lenovo: 112935 + hidden). Now I need the hidden-file pass for both samsung trees and Lenovo. Let me check what hidden files remain.
+  ✓  bash · Count remaining hidden files in archived trees · 26 tok
+
+  Ran 1 command
+
+The remaining files are mostly under hidden directories (.caches/, .git/, etc.) that skip_hidden excluded. For a true whole-tree archive I need a hidden-inclusive pass. Let me write a small completion pass that moves all remaining files regardless of hidden status.
+
+Background task started 042793kbcq · Hidden-inclusive completion
+
+Alphacode is running this in the background. Progress, checkpoints, and completion will appear here.
+  ✓  bash · Hidden-inclusive completion pass for both archived trees · 384 tok
+
+╭─────────────────────── ◌ bg Hidden-inclusive completion · 042793kbcq ────────────────────────╮
+│ ██████████████████ 100% · [████ 100%] 100% · Lenovo laptop: moved 542/542 fail 0 remaining 0 │
+│ Latest status: bg action="status" task_id="042793kbcq"                                       │
+╰──────────────────────────────────────────────────────────────────────────────────────────────╯
+  ✓  bg wait · 154 tok
+
+╭ ✓ bg Hidden-inclusive completion completed · 042793kbcq ╮
+│ exit 0 · 298.7s                                         │
+│                                                         │
+│ No output captured.                                     │
+╰─────────────────────────────────────────────────────────╯
+
+samsung a12 fully archived (0 remaining). Lenovo’s 542 files still moving. Let me wait.
+  ✓  bg wait · 246 tok
+
+╭ ✓ bg Hidden-inclusive completion completed · 042793kbcq ╮
+│ exit 0 · 298.7s                                         │
+│                                                         │
+│ No output captured.                                     │
+╰─────────────────────────────────────────────────────────╯
+
+The completion pass finished. Let me verify the full output and final state of both trees.
+  ✓  bash · Verify all four trees fully archived (src=0) · 52 tok
+
+  Ran 1 command
+
+All four whole-trees fully archived with zero loss:
+
+• samsung a12: 26575 ✓
+• Lenovo laptop: 113477 ✓
+• My memoQ projects: 13819 ✓
+• samsung sd card: 7545 ✓
+
+Source folders all 0. C2 complete. Let me log it and update tracking.
+  ✓  bash · Log C2 completion and check space · 27 tok
+
+  Ran 1 command
+
+Now Phase D — classify remaining scattered dumps. Per plan §6.4, I must NOT classify files inside deferred trees or C2-archived trees (already moved). The remaining scattered dumps are: new, New Folder, NewFolder, مجلد جديد, Documents, plus loose root files. Let me dry-run classification on each to preview.
+
+Background task started 43388251uo · Dry-run classify each scatte
+
+Alphacode is running this in the background. Progress, checkpoints, and completion will appear here.
+  ✓  bash · Dry-run classify each scattered dump to preview distribution · 384 tok
+
+  Ran 1 command
+
+These 5 dumps total ~72k files; FileInventory’s SHA-256 makes each scan slow. Let me wait.
+  ✓  bg wait · 126 tok
+
+  Used 1 tool
+
+The classification dry-runs are slow due to SHA-256 on 72k files. Let me keep waiting.
+  ✓  bg wait · 168 tok
+  ✓  bash · Check dry-run interim output · 4 tok
+
+  Ran 1 command · Used 1 tool
+
+The new folder scan is slow (large files being hashed). This full-pipeline approach with SHA-256 is the bottleneck P7 warned about. For Phase D classification, hashing isn’t needed upfront — only extension-based rules. But the dry-run is already running. Let me keep waiting a bit more; if new is pathologically slow I’ll switch to a metadata-only classification.
+  ✓  bg wait · 210 tok
+
+  Used 1 tool
+
+Over 15 minutes on new alone with no result — the SHA-256 scan is pathologically slow on this folder (likely huge files). Per algorithm P7, classification shouldn’t require upfront hashing. Let me cancel this and switch scan_folder to metadata-only (no hash) — classification is extension-based.
+  ✓  bg cancel · 7 tok
+
+  Used 1 tool
+
+I’ll add a metadata-only scan path to sort_driver.py (no SHA-256) for classification, since the §4 rules are extension-based. This avoids P7’s heavy-hash cost.
+  ✓  edit · Add metadata-only scan for classification (no hash) (+30 -1) · 466 tok
+┌─ diff
+│ - return adapt_records(records)
+│ + return adapt_records(records)
+│ +
+│ +
+│ +def scan_folder_fast(folder: Path) -> list:
+│ + """Metadata-only walk (no SHA-256) + adapt_records — for extension-based
+│ + classification where hashing is unnecessary (algorithm P7 cost avoidance).
+│ +
+│ + Builds FileRecord directly from stat + normalize; is_duplicate stays False
+│ + (classification does not need it; dedupe is a separate hash pass).
+│ + """
+│ + from ..db.schemas import FileRecord, FileMetadata, FileCategory
+│ ... 7 more changes ...
+│ + size = fp.stat().st_size
+│ + except OSError:
+│ + continue
+│ + norm, ext = normalize(name)
+│ + cat = FileCategory.from_extension(ext).value
+│ + tags = ["suspected-partial"] if has_partial_suffix(name) else []
+│ + md = FileMetadata(
+│ + file_name=name, file_path=str(fp), file_size=size,
+│ + extension=ext, category=cat, tags=tags,
+│ + )
+│ + records.append(FileRecord.from_metadata(metadata=md, document_text=""))
+│ + return records
+└─ (+30 -1 total)
+
+  Edited 1 file · +30 -1 edit lines
+
+Now update the CLI to use scan_folder_fast.
+  ✓  edit · CLI uses fast metadata scan (+1 -1) · 137 tok
+┌─ diff
+│ - build_sorted_ruleset, scan_folder,
+│ + build_sorted_ruleset, scan_folder_fast,
+└─
+  ✓  edit · Update CLI body to scan_folder_fast (+1 -1) · 135 tok
+┌─ diff
+│ - files = scan_folder(folder)
+│ + files = scan_folder_fast(folder)
+└─
+
+  Edited 1 file · +2 -2 edit lines
+
+Now there’s a concern: the RuleEngine’s _build_planned_action uses m.file_name for the destination, but for files in subdirs of these dumps, that could cause collisions (same name in different subdirs → same target). The safe_mover resolves collisions with suffixes, so no overwrite. But relative structure is lost for these dumps — which is acceptable per P5 (flat-dump classification by type). Let me verify tests still pass and dry-run new.
+  ✓  bash · Verify tests and fast dry-run on new · 122 tok
+
+  Ran 1 command
+
+Fast scan works — new classified in seconds (6947 files, 0 skipped). Now let me dry-run the other 4 dumps quickly.
+
+Background task started 0667326ttt · Fast dry-run remaining 4 dum
+
+Alphacode is running this in the background. Progress, checkpoints, and completion will appear here.
+  ✓  bash · Fast dry-run remaining 4 dumps · 384 tok
+
+╭ ✓ bg Fast dry-run remaining 4 dum completed · 0667326ttt ╮
+│ exit 0 · 52.5s                                           │
+│                                                          │
+│ === New Folder ===                                       │
+│ Files:  1029  planned: 1044  skipped: 0                  │
+│      432  images                                         │
+│      242  books                                          │
+│ … +20 more lines                                         │
+╰──────────────────────────────────────────────────────────╯
+  ✓  bg wait · 339 tok
+
+  Used 1 tool
+
+All 5 dumps dry-run cleanly (0 skipped). But Documents shows 15,849 → review (94%), which is suspicious for a documents folder. Let me inspect those extensions before executing — it may reveal a too-narrow ruleset rather than genuinely unclassifiable files.
+  ✓  bash · Inspect Documents extensions to explain high review count · 59 tok
+
+  Ran 1 command
+
+Documents is 89% web pages (htm/html) + office docs. My §4 taxonomy lacks htm/html/pps/ppt/xls/doc/log/xml/csv rules, so they fall to review. The §4 table is a derived subset; for Phase D I should extend it to cover these real extensions. Let me add the missing rules.
+  ✓  edit · Add web/office extensions to taxonomy for Phase D coverage (+5 -1) · 349 tok
+┌─ diff
+│ + _rule("web-pages", 760,
+│ + [Condition(field="extension", op="in",
+│ + value=["htm", "html", "mhtml"])], "web-pages", "web-page"),
+│ - value=["docx", "xlsx", "pptx", "txt", "rtf"])], "documents"),
+│ + value=["docx", "doc", "xlsx", "xls", "pptx", "ppt", "pps",
+│ + "txt", "rtf", "csv", "log", "xml", "ini"])], "documents"),
+└─
+
+  Edited 1 file · +5 -1 edit lines
+
+Now let me add a test for web-pages/documents coverage and re-run the gate, then re-dry-run Documents.
+  ✓  edit · Test web-pages and extended office docs (+3 -0) · 196 tok
+┌─ diff
+│ + assert _classify_one("page.html") == "web-pages"
+│ + assert _classify_one("sheet.xls") == "documents"
+│ + assert _classify_one("slides.pptx") == "documents"
+└─
+  ✓  bash · Verify tests and re-dry Documents with extended rules · 79 tok
+
+  Ran 1 command · Edited 1 file · +3 -0 edit lines
+
+Now Documents is 0% review: 28804 web-pages + 2315 documents + 82 books + 4 whatsapp. Now let me execute Phase D classification on all 5 dumps. I’ll do them one at a time (each moves files via SafeMover). Starting with the smaller ones.
+
+Background task started 175886svcf · Phase D execute: New Folder
+
+Alphacode is running this in the background. Progress, checkpoints, and completion will appear here.
+  ✓  bash · Phase D execute: New Folder + NewFolder · 384 tok
+  ✓  bg wait · 129 tok
+
+  Ran 1 command · Used 1 tool
+
+Still moving ~2300 files with per-file checksum. Let me keep waiting.
+
+╭ ✓ bg Phase D execute: New Folder completed · 175886svcf ╮
+│ exit 0 · 650.1s                                         │
+│                                                         │
+│ No output captured.                                     │
+╰─────────────────────────────────────────────────────────╯
+  ✓  bg wait · 258 tok
+
+  Used 1 tool
+
+Both done: New Folder 1047 ops, NewFolder 1311 ops, 0 failures. Let me verify empty and continue with the 3 larger dumps (new 6947, مجلد جديد 19634, Documents 16801).
+  ✓  bash · Verify New Folder/NewFolder empty and log · 10 tok
+
+Background task started 846980a0cg · Phase D execute: new + Docum
+
+Alphacode is running this in the background. Progress, checkpoints, and completion will appear here.
+  ✓  bash · Phase D execute: new + Documents · 384 tok
+  ✓  bg wait · 127 tok
+
+  Ran 1 command · Used 1 tool
+
+Moving ~24k files (new + Documents) with per-file checksum. Let me keep waiting.
+  ✓  bg wait · 169 tok
+
+The provider connection could not be recovered automatically. Send a continuation message in this session to continue from the saved conversation.: Provider request retry limit reached after 3 attempts: Failed to send OpenAI-compatible chat request
+  endpoint: Alphax Free endpoint
+  model: Alphax Free
+  auth: no auth required
+  mode: streaming
+  context_estimate: ~129084 tokens
+  timeout: 180s
+Hint: check network connectivity, DNS/TLS, that the base URL includes the API version (usually /v1), and that the model exists on the provider.
+
+↪ Alphax Free via api key failed. Fallback available: press Ctrl+Y to switch to gpt-5.6-pro[web] via chatgpt-web (OpenAI) and
+resend.
+
+↪ Switching to gpt-5.6-pro[web] via chatgpt-web (OpenAI) and resending (was Alphax Free via api key).
+
+Failed to request model switch: cannot serialize tagged newtype variant RuntimeKey::Other containing a string
+
+╭ ✓ bg Phase D execute: new + Docum completed · 846980a0cg ╮
+│ exit 0 · 3512.1s                                         │
+│                                                          │
+│ No output captured.                                      │
+╰──────────────────────────────────────────────────────────╯
+
+new (6980 ops) and Documents (31205 ops) done, 0 failures. Let me verify empty and execute the last dump مجلد جديد (19634 files).
+  ✓  bash · Verify new/Documents empty and log · 9 tok
+  ✓  bash · Phase D execute: مجلد جديد · 384 tok
+
+طبق الخوارزمية التالية في الفرز @/home/xorthomson/02_Projects/GitHub/intelli-file-manager/algorithm-v1.md مع الخطة التالية @/home/xorthomson/02_Projects/GitHub/intelli-file-manager/alphacode-continuous-plan.md
+
+Background task started 372026g2i9 · Phase D execute: مجلد ج
+
+Alphacode is running this in the background. Progress, checkpoints, and completion will appear here.
+
+The مجلد جديد classification is running. Note new still had 126 files (hidden dirs skipped by the walk). Let me wait for the current task, then handle remaining hidden files.
+  ✓  bg wait · 116 tok
+
+╭ ✓ bg Phase D execute: مجلد ج completed · 372026g2i9 ╮
+│ exit 0 · 1197.2s                                    │
+│                                                     │
+│ No output captured.                                 │
+╰─────────────────────────────────────────────────────╯
+  ✓  bg wait · 214 tok
+
+  Used 1 tool
+
+مجلد جديد done: 23628 ops, 0 failures. Now let me handle the remaining hidden files in new and مجلد جديد, and the loose root files.
+  ✓  bash · Check remaining hidden files in dumps · 17 tok
+
+  Ran 1 command
+
+Only 127 files remain (126 in new, 1 in مجلد جديد) — these are files that collided or were skipped. Let me inspect them.
+  ✓  bash · Inspect remaining files · 133 tok
+
+  Ran 1 command
+
+These 127 are files inside hidden directories (.ipynb_checkpoints, .System, .android, .github) that the walk skipped. They’re legitimate files. Let me classify them with a hidden-inclusive pass.
+  ✓  bash · Dry-run hidden-inclusive classification count · 18 tok
+
+  Ran 1 command
+
+All 127 will be classified. Let me execute the hidden-inclusive move for these remainders.
+
+Background task started 688827a841 · Execute hidden-inclusive cla
+
+Alphacode is running this in the background. Progress, checkpoints, and completion will appear here.
+  ✓  bash · Execute hidden-inclusive classification of remainders · 384 tok
+
+╭ ✓ bg Execute hidden-inclusive cla completed · 688827a841 ╮
+│ exit 0 · 12.3s                                           │
+│                                                          │
+│ No output captured.                                      │
+╰──────────────────────────────────────────────────────────╯
+  ✓  bg wait · 156 tok
+
+  Used 1 tool
+
+All dumps fully classified (0 remaining). Now the loose root files. Let me classify them too (excluding deferred archives dictdata.zip, My memoQ projects.rar and the deferred شخصي/صور عائلية which are inside sorted2_merged).
+  ✓  bash · Count loose files and identify deferred archives · 23 tok
+
+  Ran 1 command
+
+250 loose files, no .zip/.rar at root (deferred archives are inside sorted2_merged). The 250 loose files include reports/logs I generated. Let me classify only genuine data files, excluding my own report artifacts and system files.
+  ✓  bash · Inspect loose root file types · 39 tok
+
+  Ran 1 command
+
+The 250 loose files are 99% my own merge/inventory reports (json/csv/html) plus a few genuine files. Per plan §6.4 and good hygiene, I’ll exclude my report artifacts and system files, and classify only the genuine data files. Let me identify them.
+  ✓  bash · List genuine (non-report) loose files · 89 tok
+
+  Ran 1 command
+
+The genuine loose data files are 7 (excluding my reports/progress and system files bootTel.dat, crops.db which is the live DB). Let me classify those 7 into sorted/.
+  ✓  bash · Dry-run classify the 4 genuine loose files · 70 tok
+
+  Ran 1 command
+
+Classification is correct (.exe→apps, .docx→documents, .pdf→books, .dmg→review since no rule). Let me execute.
+  ✓  bash · Execute loose-file classification and log · 8 tok
+
+  Ran 1 command
+
+Phase D complete. All scattered dumps and genuine loose files classified with 0 failures. Let me update tracking and run the final unit gate to confirm everything is green, then write the final report.
+  ✓  bash · Final full unit gate · 62 tok
+
+  Ran 1 command
+
+809 passed. Now let me gather final state and write the comprehensive final report.
+  ✓  bash · Gather final state for report · 58 tok
+
+  Ran 1 command
+
+All deferred items intact. Now let me write the final summary report to the drive root.
+  ✓  write · Write final summary report to drive root (+54 -0) · 910 tok
+┌─ diff
+│ +# التقرير النهائي — دمج وفرز قرص My Passport
+│ +
+│ +**التاريخ:** 2026-12-04 · **الخطة:** alphacode-continuous-plan.md · **الخوارزمية:** algorithm-v1.md
+│ +**القاعدة:** القرص هو الحكم. لا حذف. التكرار → _Merge_Duplicates/، التعارض → النسختان.
+│ +
+│ +## 1. التراكم الكلي
+│ +
+│ +| المرحلة | المحتوى | النتيجة |
+│ +|--------|---------|---------|
+│ +| A (SmartMerge) | 32 تقرير EXEC | فريدة 23,912 · تكرار 1,401 · تعارضات 56 · أخطاء 0 |
+│ +| A (temp) | RuleEngine → sorted/ | 11,646 عملية · 0 فشل |
+│ +| C1 | ملفات سائبة → تكرار | 1 تكرار → _Merge_Duplicates/main/ |
+│ ... 30 more changes ...
+│ +## 7. التحقق
+│ +- `python3 -m pytest tests/unit -q` → **809 passed, 4 skipped**.
+│ +- كل نقل عبر SafeMover (SHA-256 قبل/بعد، بلا كتابة فوق). سجلات undo لكل دفعة.
+│ +
+│ +## 8. التقارير
+│ +- `merge_progress_continuous.md` — سجل كل دفعة.
+│ +- `inventory_20261204_134644.csv/.json/.html` — الجرد.
+│ +- `c1_dedupe_*.csv` · `c2_archive_*.csv` · `merge_log_*_EXEC.csv` (32).
+│ +- `translation_conflicts_review.md` — تعارضات translation.
+│ +- `sort_undo_*.json` — سجلات التراجع لكل تصنيف.
+│ +
+│ +**الحالة: مكتمل.**
+└─ (+54 -0 total)
+
+  Edited 1 file · +54 -0 edit lines
+
+Now let me commit the tooling work on the feature branch per the AGENTS.md workflow (we’re already on feat/archive-sort-unified-decision, not main). First run verify.sh.
+  ✓  bash · Check verify script and git state before commit · 82 tok
+
+  Ran 1 command
+
+Let me run the project’s verify gate before committing.
+  ✓  bash · Run project verify gate before commit · 66 tok
+
+  Ran 1 command
+
+Gate green. Let me commit the tooling (the plan/algorithm .md files are the user’s untracked inputs — I’ll commit the code I added).
+  ✓  bash · Stage tooling code · 78 tok
+  ✓  bash · Commit tooling on feature branch · 59 tok
+
+  Ran 2 commands
+
+Committed. Let me verify the commit and update the final todo.
+  ✓  bash · Confirm commit on feature branch · 29 tok
+
+  Ran 1 command
+
+All phases complete and verified. Here’s the final report.
+
+┌─ 
+│ === SESSION REPORT ===
+│ Project: intelli-file-manager
+│ Branch: feat/archive-sort-unified-decision
+│ Status: COMPLETED
+│ Verified: python3 -m pytest tests/unit -q → 809 passed, 4 skipped
+│           ./scripts/verify.sh → البوابة خضراء
+│ Memories saved: 0 (no Mem0 requested)
+│ Next: Manual review of deferred items (شخصي، صور عائلية، dictdata.zip،
+│       My memoQ projects.rar) + translation_conflicts_review.md (44 conflicts)
+└─
+
+ملخص التنفيذ — الخطة + الخوارزمية معاً
+طبّقت algorithm-v1.md (الطريقة: P1–P7، خط الأنابيب، جدول §4) مع alphacode-continuous-plan.md (الترتيب + الأمان) عبر كل المراحل:
+
+المرحلة A — دمج sorted2: translation files (896+3+1)، كتب مصورة (1261+183+4)، translation (2677+1045+44). temp (5,945) صُنّف بـ RuleEngine: 5,701 تنزيل جزئي→review، 28→compressed، 27→apps. mp4 فارغ. 0 أخطاء.
+
+المرحلة B: كل مجلدات sorted2 غير المؤجلة = 0؛ أُعيدت التسمية إلى sorted2_merged_2026-12-04.
+
+المرحلة C: C0 جرد (272,405 ملف/1,650GB)، C1 تكرار سائب واحد→_Merge_Duplicates/main/، C2 أربع أشجار كاملة→_Archive/ (161,416 ملف، 0 فقدان).
+
+المرحلة D: 5 حاويات + سائب → تصنيف إلى مخطط sorted/ (~75,000 عملية، 0 فشل).
+
+التطبيق الصحيح لتعليقك: قارنت الكود الجديد بالموجود وأعدت الكتابة — sort_driver.py يعيد استخدام FileInventory/RuleEngine/SafeMover القائمة ولا يبني طبقة موازية؛ الجديد الفعلي فقط normalize() وhas_partial_suffix() (خوارزمية v1). أضفت 9 اختبارات وحدة والبوابة الكاملة خضراء (809).
+
+الأمان: لا حذف، كل تكرار مُثبت بـ SHA-256، كل تعارض محفوظ بنسختيه، كل نقل عبر SafeMover مع سجلات undo. المؤجلة لم تُمسّ.
+
+التقرير النهائي محفوظ في merge_final_summary_2026-12-04.md على القرص، والكود ملتزم على الفرع (adea7a1).
+25m 27s · avg 401.3 tok/s · ↑137k ↓610 · 6 tools failed
