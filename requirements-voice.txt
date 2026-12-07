@@ -3,5 +3,5 @@
 -r requirements.txt
 
 pyttsx3>=2.90
-SpeechRecognition>=3.10.0
+SpeechRecognition>=3.18.0
 pyaudio>=0.2.14
