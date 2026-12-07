@@ -3,7 +3,7 @@
 -r requirements.txt
 
 pytesseract>=0.3.13
-paddleocr>=2.7.0
+paddleocr>=3.8.0
 paddlepaddle>=2.5.0
 
 # ⚠️ الاعتماد التالي مربوط بمستودع git شخصي — أي حذف/إعادة تسمية له يكسر
