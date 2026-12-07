@@ -26,7 +26,7 @@ Pillow>=10.0.0
 PyYAML>=6.0
 python-magic>=0.4.27
 numpy>=1.24.0
-send2trash>=1.8.2
+send2trash>=2.2.0
 
 # ─── API Server ──────────────────────────────────────────────────────────────
 fastapi>=0.104.0
