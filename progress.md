@@ -147,6 +147,16 @@
   `Archive.7z.001` (25MB)، `Archive.7z.002` (20MB)، `archive_sort_alphacode/Archive.zip` (9MB)، `rules/Archive.zip` (7KB).
   الملفات التوثيقية الصغيرة فقط تُلتزم: `algorithm-v1.md`، `alphacode-continuous-plan.md`.
 
+## 2026-12-10 — مزامنة GitHub (دفع الفرع + الوسم)
+
+- **دفع الفرع:** `feat/archive-sort-unified-decision` من `adea7a1` إلى `d7696b3` (fast-forward، 6 التزامات محلية: 04cb873 feat، df17a1a fix binaries، c3e9252 docs progress، 99cbb6f docs handoff، 373ef51 docs handoff، d7696b3 docs sync).
+- **دفع الوسم:** `stage-1-complete` (موجود محلياً، غير موجود على البعيد سابقاً).
+- **ملاحظة:** وسم `stage-1-algorithm-v1-applied` لم يكن موجوداً محلياً (حُذف مسبقاً في جلسة التصحيح)، لذا لم يُدفع.
+- **البعيد قبل الدفع:** رأس الفرع `adea7a1` (2026-12-05)، لا وسوم `stage-1-*`.
+- **البعيد بعد الدفع:** رأس الفرع `d7696b3`، وسم `stage-1-complete`.
+- **تصحيح الخطة:** صحّح المؤشر من §6 إلى §7 في `alphacode-continuous-plan.md` (سطر 4).
+- **بوابة التحقق:** `./scripts/verify.sh` خضراء، `pytest tests/unit -q` → 810 passed, 3 skipped (إجمالي 813 ثابت).
+
 ## 2026-10-05 — تبنّي Harness Engineering v2.0
 
 - **ما أُنجز**: إضافة العقد (`AGENTS.md` مخصص لهذا المستودع) + البوابات
