@@ -142,7 +142,10 @@
 - **تطبيق algorithm-v1.md في الكود:** `src/core/sort_driver.py` (`normalize()` P4: فك URL-encoding + قص اللاحقة `_` بعد الامتداد؛ `has_partial_suffix()`؛ `build_sorted_ruleset()` §4 يستهدف مخطط sorted/؛ `adapt_records()`)، `src/core/rule_engine.py` (التصنيف first-match-wins، dry-run/execute عبر SafeMover إلزامي، سجل تراجع)، `src/core/safe_mover.py` (النقل الذرّي المتحفَّق SHA-256 قبل/after، لا كتابة فوق أي موجود، معالجة sidecar، renameat2 RENAME_NOREPLACE).
 - **التحقق:** `python3 -m pytest tests/unit -q` → 809 passed, 4 skipped (EXIT=0) · `./scripts/verify.sh` → البوابة خضراء (secrets pass, gate:pytest pass, memory-layer كاملة).
 - **ملف progress.md المحدث + session-handoff.md الجديد.**
-- **الملفات المضافة إلى git:** algorithm-v1.md، alphacode-continuous-plan.md، archive_sort_alphacode/Archive.zip، rules/Archive.zip، Archive.7z.001، Archive.7z.002.
+- **الملفات المضافة إلى git:** algorithm-v1.md، alphacode-continuous-plan.md، progress.md.
+- **تصحيح (هذه الجلسة):** أُزيلت الملفات الكبيرة من تتبع git وأُضيفت إلى `.gitignore` (provenance على القرص فقط، لا تُلتزم):
+  `Archive.7z.001` (25MB)، `Archive.7z.002` (20MB)، `archive_sort_alphacode/Archive.zip` (9MB)، `rules/Archive.zip` (7KB).
+  الملفات التوثيقية الصغيرة فقط تُلتزم: `algorithm-v1.md`، `alphacode-continuous-plan.md`.
 
 ## 2026-10-05 — تبنّي Harness Engineering v2.0
 
