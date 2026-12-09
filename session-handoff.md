@@ -1,45 +1,39 @@
 # Session Handoff — intelli-file-manager
 
-**التاريخ**: 2026-11-26 02:00 UTC
-**الفرع**: `feat/archive-sort-unified-decision` @ `2670f2d`
-**آخر وسم**: `post-merge-clean-state-2026-11-21`
+**التاريخ**: 2026-12-09 21:58 UTC
+**الفرع**: `feat/archive-sort-unified-decision` @ `04cb873`
+**آخر وسم**: `stage-1-algorithm-v1-applied`
 
 ## 📝 ملاحظة الجلسة
 
-**القرارات النهائية (2026-11-26 — مُتحقق فعلياً):**
-- **id=156**: B (toolkit) يفوز — label 'i'→'-' (تصحيح OCR)، x1 193→2224, x2 2385→2308 (تحسين إحداثيات)، verified 0→1. تعديل مقصود، ليس تلفاً.
-- **Metric 6**: سلة_تحقق = 17,361 ملف — mp3_: 9,094 + jpg_/jpeg_: 8,173 + png_: 94. صفر تكرارات (وضع fast). 5 عينات مسارات فعلية.
-- **crops.db resolution**: D (investigate) → C (directed merge: B كأساس 55,141، 24 تعارض يفوز فيها B، id=156 محسوم يدوياً).
-- **س9**: نعم — 4 قواعد فرعية (screenshots/camera/music/voice) مفعّلة.
-- **س12-14**: نعم — لا توسيع دون مراجعة تقرير المرحلة السابقة. SHA-256 + أرقام مجمعة فقط.
-- **البوابة 1**: مغلقة (integrity ok · 55,124 · baseline ae79551386c765e5d79f3e0f2a12537887db95c5003ca76ca480f9f8bb9a8091).
-- **البند 4**: معتمد (1,552 ملف، أنماط v1).
-- **البنود السبعة**: معتمدة.
-- **الـdeep scan**: مكتمل (SHA-256=8a5316183d03ad090fe03490488db5b2bb357ca365c4772f3b82c30468326a93).
-- **Phase 5 Trial Batch**: ✅ مكتمل — 33 ملف، UndoLog يعمل، SHA-256 before/after متطابقة، rollback_all() نجح 33/33.
+تطبيق algorithm-v1.md وalphacode-continuous-plan.md على الفرع. تحقق من حالة القرص: sorted2 أُعيد تسميته سابقًا إلى sorted2_merged_2026-12-04 (المرحلة A+B مكتملة، ~272,000 ملف، 0 حذف/فقدان). خوارزمية الفرز مطبقة في src/core/sort_driver.py (normalize، has_partial_suffix، build_sorted_ruleset، adapt_records) مع RuleEngine + SafeMover للنقل الذرّي المتحفَّق SHA-256. البوابة خضراء: pytest 809 passed 4 skipped، verify.sh الأخضر. تم commit 04cb873 + وسم stage-1-algorithm-v1-applied.
 
 ## 📊 حالة التحقق
 
-| الفحص | النتيجة | التفاصيل |
-|-------|---------|----------|
-| Phase 5 Trial Batch | ✅ | 33/33 succeeded, 0 failed, 33/33 rollback OK |
-| UndoLog + SHA-256 | ✅ | 33 entries with checksum_before/after, all matching |
-| Metric 6 (سلة_تحقق) | ✅ | 17,361 files: mp3_:9094, jpg_/jpeg_:8173, png_:94 |
-| id=156 (crops.db) | ✅ | B wins — OCR correction + coordinate refinement |
-| Git filter-repo | ✅ | Completed (181MB HTML files stripped from history) |
+| الفحص | النتيجة | المخرج |
+|-------|---------|--------|
+| pytest-unit | ✅ | `tests/unit/test_voice_controller.py ..........................           [100%]
+
+===================` |
 
 ## 🔨 آخر الالتزامات
 
-- `2670f2d docs(archive-sort): Add DeepSeek/Z.ai conversation log (2026-11-26)`
-- `48a8492 fix(archive-sort): UndoLog append for move/tag + checksum_before field + self-deletion guard`
-- `02ae86b fix: remove large HTML reports from git tracking (181MB total); add to .gitignore`
+- `04cb873 feat(archive-sort): apply algorithm-v1 + alphacode-continuous-plan`
+- `adea7a1 feat(sort): algorithm-v1 sort driver + disk merge/archive tooling`
+- `83b72b8 feat(disk-integration): add My Passport disk analysis and useful files`
+- `bd8de7c feat(text-diff): add --text-diff-scan/--text-diff-review CLI options and unit tests`
+- `7283a02 docs(session-records): Z.ai session 2026-11-27 (3) — live verification of HF handwriting-ocr-crops: 8 PASS, fingerprint divergence resolved to one cell (rowid=1 x1 2163->2165), hf_dataset splits verified 23,217 rows`
 
-## ➡️ الخطوة التالية (بالترتيب)
+## ⚠️ تغييرات غير ملتزمة
 
-1. **Commit + Push** — الفرع المحدث مع progress.md + session-handoff.md + DEEPSEEK_CONVERSATION_2026-11-26.md
-2. **Phase 5 Production** — بدء التنفيذ الكامل على شرائح 2000 ملف مع UndoLog + SHA-256 + copy→verify→delete
-3. **crops.db merge** — بعد trial batch، دمج B كأساس مع id=156 محسوم
+```
+D session-handoff.md
+```
+
+## ➡️ الخطوة التالية
+
+لا reste عمل على الفرع الحالي — الخطة مُنفَّذة بالكامل على القرص. الجلسة التالية تبدأ من progress.md session-handoff.md إذا وُجد هدف جديد.
 
 ---
 
-*تحديث هذه الجلسة — السجل الكامل في progress.md وGit.*
+*تم توليد هذا الملف بواسطة `scripts/session-handoff.py` — يُستبدل في كل جلسة؛ السجل الكامل في progress.md وMem0.*
