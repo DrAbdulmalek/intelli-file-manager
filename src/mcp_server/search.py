@@ -49,6 +49,8 @@ class ReadOnlyIndexSearch:
         if self._engine is not None:
             return self._engine
         index_file = self.index_dir / "hybrid_index.json"
+        if is_sensitive_path(self.index_dir):
+            raise ReadOnlySearchError("Configured index directory is classified as sensitive.")
         if not index_file.is_file():
             raise ReadOnlySearchError("Configured hybrid index does not exist.")
         if index_file.stat().st_size > MAX_INDEX_BYTES:
