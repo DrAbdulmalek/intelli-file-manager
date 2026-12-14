@@ -5,12 +5,13 @@ BM25-only here so MCP never triggers sentence-transformers model downloads.
 """
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 from typing import Any
 
-from src.core.hybrid_search import HybridSearchEngine
-from src.core.sensitive_barrier import is_sensitive_path
+from src.core.hybrid_search import BM25Engine, HybridSearchEngine
+from src.core.sensitive_barrier import is_sensitive_path, open_checked
 
 
 MAX_INDEX_BYTES = 128 * 1024 * 1024
@@ -60,9 +61,38 @@ class ReadOnlyIndexSearch:
         for root in self.roots:
             if not root.is_dir() or is_sensitive_path(root):
                 raise ReadOnlySearchError("A configured search root is missing or classified as sensitive.")
+        try:
+            # Use the repository's checked reader; never follow a symlink for
+            # the index file. Ignore semantic embeddings entirely in MCP.
+            with open_checked(index_file, "rb", operation="قراءة فهرس MCP المحلي") as handle:
+                raw = handle.read(MAX_INDEX_BYTES + 1)
+            if len(raw) > MAX_INDEX_BYTES:
+                raise ReadOnlySearchError("Configured hybrid index exceeds the 128 MiB read limit.")
+            data = json.loads(raw.decode("utf-8"))
+        except ReadOnlySearchError:
+            raise
+        except Exception as exc:
+            raise ReadOnlySearchError("Configured hybrid index is unreadable or malformed.") from exc
+        doc_ids = data.get("doc_ids") if isinstance(data, dict) else None
+        bm25_docs = data.get("bm25_docs") if isinstance(data, dict) else None
+        doc_texts = data.get("doc_texts") if isinstance(data, dict) else None
+        if (
+            not isinstance(doc_ids, list)
+            or not isinstance(bm25_docs, list)
+            or not isinstance(doc_texts, dict)
+            or len(doc_ids) != len(bm25_docs)
+            or len(doc_ids) > 200_000
+            or not all(isinstance(item, str) and len(item) <= 4096 for item in doc_ids)
+            or not all(isinstance(item, str) and len(item) <= 4000 for item in bm25_docs)
+            or not all(isinstance(key, str) and isinstance(value, str) and len(value) <= 4000
+                       for key, value in doc_texts.items())
+        ):
+            raise ReadOnlySearchError("Configured hybrid index does not match the expected bounded schema.")
         engine = HybridSearchEngine()
-        if not engine.load_index(str(self.index_dir)):
-            raise ReadOnlySearchError("The configured hybrid index could not be loaded.")
+        engine.bm25 = BM25Engine()
+        engine.bm25.add_documents(bm25_docs)
+        engine._doc_ids = doc_ids
+        engine._doc_texts = doc_texts
         self._engine = engine
         return engine
 
