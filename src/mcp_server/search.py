@@ -111,14 +111,16 @@ class ReadOnlyIndexSearch:
             if doc_index < 0 or doc_index >= len(engine._doc_ids):
                 continue
             raw_path = Path(engine._doc_ids[doc_index])
-            if is_sensitive_path(raw_path):
-                continue
             resolved = raw_path.resolve(strict=False)
-            # Reject symlink components and paths outside the configured roots.
+            # Check canonical scope before the sensitive barrier: its DICOM
+            # header check may read four bytes, so out-of-root paths must be
+            # rejected before any such probe.
             if Path(os.path.abspath(raw_path)) != resolved:
                 continue
             matching_root = next((root for root in self.roots if resolved.is_relative_to(root)), None)
             if matching_root is None or not resolved.is_file():
+                continue
+            if is_sensitive_path(raw_path):
                 continue
             text = engine._doc_texts.get(str(raw_path), "")
             if not isinstance(text, str) or not text:
