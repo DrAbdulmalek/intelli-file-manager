@@ -43,22 +43,22 @@ def _service(tmp_path, monkeypatch, ids, texts, rows):
 
 
 def test_search_returns_bounded_relative_snippets_and_skips_sensitive(tmp_path, monkeypatch):
-    service, root, engine = _service(
-        tmp_path,
-        monkeypatch,
-        ids=[
-            str(root / "notes.txt"),
-            str(root / "patients" / "case.txt"),
-        ],
-        texts={
-            str(root / "notes.txt"): "fracture " + ("ordinary text " * 30),
-            str(root / "patients" / "case.txt"): "fracture patient secret",
-        },
-        rows=[(0, 3.2), (1, 3.1)],
-    )
+    root = tmp_path / "public"
+    root.mkdir()
     (root / "notes.txt").write_text("synthetic fixture", encoding="utf-8")
     (root / "patients").mkdir()
     (root / "patients" / "case.txt").write_text("synthetic blocked fixture", encoding="utf-8")
+    index = tmp_path / "index"
+    index.mkdir()
+    (index / "hybrid_index.json").write_text("{}", encoding="utf-8")
+    ids = [str(root / "notes.txt"), str(root / "patients" / "case.txt")]
+    texts = {
+        str(root / "notes.txt"): "fracture " + ("ordinary text " * 30),
+        str(root / "patients" / "case.txt"): "fracture patient secret",
+    }
+    engine = _Engine([(0, 3.2), (1, 3.1)], ids, texts)
+    monkeypatch.setattr(search_module, "HybridSearchEngine", lambda: engine)
+    service = ReadOnlyIndexSearch(index_dir=index, roots=(root,))
 
     result = service.search("fracture", 5)
     assert result["success"] and result["read_only"]
