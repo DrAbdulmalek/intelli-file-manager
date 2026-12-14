@@ -38,6 +38,7 @@ from ..core.sensitive_barrier import (
     classify_sensitivity,
 )
 from .feedback import FeedbackStore
+from .search import ReadOnlyIndexSearch, ReadOnlySearchError
 
 logger = logging.getLogger(__name__)
 
@@ -152,6 +153,23 @@ _TOOL_DEFS: List[Dict[str, Any]] = [
         },
     },
     {
+        "name": "search_index",
+        "description": (
+            "بحث محلي للقراءة فقط في الفهرس الهجين الموجود. يتطلب IFM_SEARCH_INDEX_DIR "
+            "وIFM_SEARCH_ROOTS مضبوطين صراحةً؛ يعيد مسارات نسبية ومقتطفات قصيرة. "
+            "BM25 فقط هنا، بلا تنزيل نماذج أو شبكة أو كتابة ملفات."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "maxLength": 512},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 10},
+            },
+            "required": ["query"],
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "preference_query",
         "description": "استرجاع التفضيلات المتقادة لسياق أداة — حقنها في القرار قبل التنفيذ.",
         "inputSchema": {
@@ -175,6 +193,7 @@ class IntelliFileMcpServer:
 
     def __init__(self, store: Optional[FeedbackStore] = None):
         self.store = store or _default_store()
+        self._search_service: Optional[ReadOnlyIndexSearch] = None
 
     # ─── أدوات التغليف ─────────────────────────────────────────────────
 
@@ -368,6 +387,17 @@ class IntelliFileMcpServer:
         except ValueError as e:
             return self._result({"success": False, "error": str(e)}, is_error=True)
         return self._result({"success": bool(stored.get("stored")), "token": token})
+
+    def _tool_search_index(self, args: Dict[str, Any]) -> Dict[str, Any]:
+        if set(args) - {"query", "limit"}:
+            return self._result({"success": False, "error": "حقول البحث الإضافية غير مسموحة"}, is_error=True)
+        try:
+            if self._search_service is None:
+                self._search_service = ReadOnlyIndexSearch.from_environment()
+            result = self._search_service.search(args.get("query"), args.get("limit", 5))
+        except ReadOnlySearchError as exc:
+            return self._result({"success": False, "error": str(exc)}, is_error=True)
+        return self._result(result)
 
     def _tool_preference_query(self, args: Dict[str, Any]) -> Dict[str, Any]:
         prefs = self.store.query(str(args["context"]), limit=int(args.get("limit", 5)))
