@@ -58,12 +58,12 @@ def test_notifications_silently_accepted(tmp_path):
     ) is None
 
 
-def test_tools_list_has_eight_tools_with_schemas(tmp_path):
+def test_tools_list_has_nine_tools_with_schemas(tmp_path):
     resp = _server(tmp_path).handle_request({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
     names = {t["name"] for t in resp["result"]["tools"]}
     assert names == {
         "classify_path", "safe_move_file", "safe_copy_file", "evaluate_rule",
-        "undo_last", "query_action_log", "feedback_record", "preference_query",
+        "undo_last", "query_action_log", "feedback_record", "preference_query", "search_index",
     }
     for t in resp["result"]["tools"]:
         assert t["inputSchema"]["type"] == "object"
@@ -358,7 +358,7 @@ def test_stdio_end_to_end_initialize_and_list(tmp_path):
         )
         lines = [json.loads(l) for l in out.strip().splitlines() if l.strip()]
         assert lines[0]["result"]["serverInfo"]["name"] == "intelli-file-mcp"
-        assert len(lines[1]["result"]["tools"]) == 8
+        assert len(lines[1]["result"]["tools"]) == 9
         assert not err.strip() or "Traceback" not in err
     finally:
         if proc.poll() is None:
