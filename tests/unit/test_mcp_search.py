@@ -1,5 +1,7 @@
 """Negative and contract tests for the bounded read-only MCP search surface."""
+import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -166,3 +168,43 @@ def test_mcp_search_rejects_extra_arguments(tmp_path):
     })
     assert response["result"]["isError"] is True
     assert server.store._conn.execute("SELECT COUNT(*) FROM feedback_events").fetchone()[0] == 0
+
+
+
+def test_search_loads_bm25_without_semantic_embeddings(tmp_path, monkeypatch):
+    root = tmp_path / "public"
+    root.mkdir()
+    note = root / "notes.txt"
+    note.write_text("synthetic file", encoding="utf-8")
+    index = tmp_path / "index"
+    index.mkdir()
+    payload = {
+        "doc_ids": [str(note)],
+        "doc_texts": {str(note): "fracture " + ("safe context " * 20)},
+        "bm25_docs": ["fracture " + ("safe context " * 20)],
+        "embeddings": {"must_not_be_loaded": "sentinel"},
+    }
+    (index / "hybrid_index.json").write_text(json.dumps(payload), encoding="utf-8")
+    monkeypatch.setattr(search_module, "HybridSearchEngine", lambda: SimpleNamespace())
+    service = ReadOnlyIndexSearch(index_dir=index, roots=(root,))
+
+    result = service.search("fracture")
+    assert result["count"] == 1
+    assert result["results"][0]["path"] == "notes.txt"
+    assert not hasattr(service._engine, "semantic")
+
+
+def test_search_rejects_symlinked_index_file(tmp_path):
+    root = tmp_path / "public"
+    root.mkdir()
+    index = tmp_path / "index"
+    index.mkdir()
+    outside = tmp_path / "outside-index.json"
+    outside.write_text('{"doc_ids":[],"doc_texts":{},"bm25_docs":[]}', encoding="utf-8")
+    try:
+        (index / "hybrid_index.json").symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks unavailable")
+    service = ReadOnlyIndexSearch(index_dir=index, roots=(root,))
+    with pytest.raises(ReadOnlySearchError):
+        service.search("fracture")
