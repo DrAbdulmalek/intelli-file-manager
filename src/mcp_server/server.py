@@ -397,6 +397,9 @@ class IntelliFileMcpServer:
             result = self._search_service.search(args.get("query"), args.get("limit", 5))
         except ReadOnlySearchError as exc:
             return self._result({"success": False, "error": str(exc)}, is_error=True)
+        except Exception:
+            logger.exception("فشل بحث MCP المحلي")
+            return self._result({"success": False, "error": "تعذر تنفيذ البحث المحلي بأمان."}, is_error=True)
         return self._result(result)
 
     def _tool_preference_query(self, args: Dict[str, Any]) -> Dict[str, Any]:
