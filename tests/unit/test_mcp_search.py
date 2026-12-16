@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from src.core import sensitive_barrier
 from src.mcp_server import search as search_module
 from src.mcp_server.feedback import FeedbackStore
 from src.mcp_server.search import ReadOnlyIndexSearch, ReadOnlySearchError
@@ -101,6 +102,18 @@ def test_search_rejects_sensitive_root(tmp_path):
     sensitive_root = tmp_path / "patients"
     sensitive_root.mkdir()
     service = ReadOnlyIndexSearch(index_dir=index, roots=(sensitive_root,))
+    with pytest.raises(ReadOnlySearchError, match="sensitive"):
+        service.search("fracture")
+
+
+def test_search_rejects_medical_root_even_in_local_clinic_mode(tmp_path, monkeypatch):
+    monkeypatch.setattr(sensitive_barrier, "MEDICAL_MODE", "local")
+    index = tmp_path / "index"
+    index.mkdir()
+    _write_index(index, [], {})
+    medical_root = tmp_path / "patients"
+    medical_root.mkdir()
+    service = ReadOnlyIndexSearch(index_dir=index, roots=(medical_root,))
     with pytest.raises(ReadOnlySearchError, match="sensitive"):
         service.search("fracture")
 
