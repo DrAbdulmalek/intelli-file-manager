@@ -1,4 +1,4 @@
-""""Read-only MCP search over IntelliFile's existing local hybrid index.
+"""Read-only MCP search over IntelliFile's existing local hybrid index.
 
 The agent receives bounded snippets and root-relative paths only. Search is
 BM25-only here so MCP never triggers sentence-transformers model downloads.
@@ -144,4 +144,3 @@ class ReadOnlyIndexSearch:
             "results": results,
             "read_only": True,
         }
-"
