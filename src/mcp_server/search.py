@@ -1,4 +1,4 @@
-"""Read-only MCP search over IntelliFile's existing local hybrid index.
+""""Read-only MCP search over IntelliFile's existing local hybrid index.
 
 The agent receives bounded snippets and root-relative paths only. Search is
 BM25-only here so MCP never triggers sentence-transformers model downloads.
@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from src.core.hybrid_search import BM25Engine, HybridSearchEngine
-from src.core.sensitive_barrier import is_sensitive_path, open_checked
+from src.core.sensitive_barrier import is_sensitive_strict, open_checked
 
 
 MAX_INDEX_BYTES = 128 * 1024 * 1024
@@ -50,7 +50,9 @@ class ReadOnlyIndexSearch:
         if self._engine is not None:
             return self._engine
         index_file = self.index_dir / "hybrid_index.json"
-        if is_sensitive_path(self.index_dir):
+        # MCP search is never allowed to read medical content, even when the
+        # desktop application has explicitly enabled its local-clinic mode.
+        if is_sensitive_strict(self.index_dir):
             raise ReadOnlySearchError("Configured index directory is classified as sensitive.")
         if not index_file.is_file():
             raise ReadOnlySearchError("Configured hybrid index does not exist.")
@@ -59,7 +61,7 @@ class ReadOnlyIndexSearch:
         if not self.roots:
             raise ReadOnlySearchError("No explicit search roots are configured.")
         for root in self.roots:
-            if not root.is_dir() or is_sensitive_path(root):
+            if not root.is_dir() or is_sensitive_strict(root):
                 raise ReadOnlySearchError("A configured search root is missing or classified as sensitive.")
         try:
             # Use the repository's checked reader; never follow a symlink for
@@ -120,7 +122,7 @@ class ReadOnlyIndexSearch:
             matching_root = next((root for root in self.roots if resolved.is_relative_to(root)), None)
             if matching_root is None or not resolved.is_file():
                 continue
-            if is_sensitive_path(raw_path):
+            if is_sensitive_strict(resolved):
                 continue
             text = engine._doc_texts.get(str(raw_path), "")
             if not isinstance(text, str) or not text:
@@ -142,3 +144,4 @@ class ReadOnlyIndexSearch:
             "results": results,
             "read_only": True,
         }
+"
