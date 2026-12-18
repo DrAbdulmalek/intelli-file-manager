@@ -190,7 +190,7 @@ def test_search_keeps_medical_files_blocked_when_local_medical_mode_is_enabled(t
 
     root = tmp_path / "approved-public-root"
     root.mkdir()
-    report = root / "synthetic-report.pdf"
+    report = root / "radiology-report.pdf"
     report.write_bytes(b"%PDF-1.4 synthetic fixture")
     index = tmp_path / "index"
     index.mkdir()
