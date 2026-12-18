@@ -183,3 +183,23 @@ def test_mcp_search_rejects_extra_arguments(tmp_path):
     })
     assert response["result"]["isError"] is True
     assert server.store._conn.execute("SELECT COUNT(*) FROM feedback_events").fetchone()[0] == 0
+
+
+def test_search_keeps_medical_files_blocked_when_local_medical_mode_is_enabled(tmp_path):
+    from src.core import sensitive_barrier
+
+    root = tmp_path / "approved-public-root"
+    root.mkdir()
+    report = root / "radiology-report.pdf"
+    report.write_bytes(b"%PDF-1.4 synthetic fixture")
+    index = tmp_path / "index"
+    index.mkdir()
+    _write_index(index, [str(report)], {str(report): "fracture synthetic report"})
+
+    previous_mode = sensitive_barrier.medical_mode()
+    try:
+        sensitive_barrier.set_medical_mode("local")
+        service = ReadOnlyIndexSearch(index_dir=index, roots=(root,))
+        assert service.search("fracture")["results"] == []
+    finally:
+        sensitive_barrier.set_medical_mode(previous_mode)

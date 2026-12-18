@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from src.core.hybrid_search import BM25Engine, HybridSearchEngine
-from src.core.sensitive_barrier import is_sensitive_path, open_checked
+from src.core.sensitive_barrier import is_sensitive_strict, open_checked
 
 
 MAX_INDEX_BYTES = 128 * 1024 * 1024
@@ -120,7 +120,7 @@ class ReadOnlyIndexSearch:
             matching_root = next((root for root in self.roots if resolved.is_relative_to(root)), None)
             if matching_root is None or not resolved.is_file():
                 continue
-            if is_sensitive_path(raw_path):
+            if is_sensitive_strict(raw_path):
                 continue
             text = engine._doc_texts.get(str(raw_path), "")
             if not isinstance(text, str) or not text:
