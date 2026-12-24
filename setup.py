@@ -73,7 +73,7 @@ setup(
         # ⚠️ مربوط بمستودع git خارجي — اختياري فقط حتى لا يكسر أي حذف/إعادة
         # تسمية للمستودع البعيد (مراجعة كيمي: لا يجعل التثبيت الأساسي هشاً).
         "ocr-core": [
-            "marathon-ocr-core[tesseract] @ git+https://github.com/DrAbdulmalek/ocr-core.git@v0.5.0",
+            "marathon-ocr-core[tesseract] @ git+https://github.com/DrAbdulmalek/ocr-core.git@a2a3082b0d644d6de827fcc449aac793508060e0",
         ],
         "voice": [
             "pyttsx3>=2.90",

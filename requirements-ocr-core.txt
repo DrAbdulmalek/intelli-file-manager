@@ -3,4 +3,4 @@
 # ordinary IntelliFile installation independent of a GitHub fetch.
 # For offline deployments, prebuild/cache this pinned wheel and install it
 # from a local wheelhouse instead of resolving this VCS URL at runtime.
-marathon-ocr-core[tesseract] @ git+https://github.com/DrAbdulmalek/ocr-core.git@5613a1c05f7b657678a810b96c6ba5cab3b92e53
+marathon-ocr-core[tesseract] @ git+https://github.com/DrAbdulmalek/ocr-core.git@a2a3082b0d644d6de827fcc449aac793508060e0
