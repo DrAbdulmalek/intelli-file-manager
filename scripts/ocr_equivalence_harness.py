@@ -185,9 +185,13 @@ def reading_order(reference_lines: list[str], hypothesis: str) -> dict:
 def _font(size: int):
     from PIL import ImageFont
 
+    # DejaVu Sans first: it covers Arabic AND Latin/digits/% in one font.
+    # Noto Naskh/Sans Arabic have no Latin glyphs (tofu boxes corrupted the
+    # bilingual/numbers samples in the first VM run, 2026-12-25) and
+    # Noto Sans has no Arabic; either alone silently invalidates samples.
     for candidate in (
-        "/usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf",
     ):
         if os.path.exists(candidate):
             return ImageFont.truetype(candidate, size)
@@ -359,6 +363,12 @@ def fallback_probes(sample_path: str) -> dict:
         "pytesseract_absent": {"OCR_EQUIV_BLOCK": "pytesseract"},
         "all_python_deps_absent": {"OCR_EQUIV_BLOCK": "ocr_core,pytesseract,paddleocr"},
         "tesseract_binary_absent": {"PATH": "/nonexistent-ocr-equiv"},
+        # G6 gap probe: ocr-core present but its tesseract engine module is
+        # broken, paddle absent, while pytesseract+binary (legacy) would
+        # succeed. ocr_image only falls back when the engine list is empty,
+        # so this is expected to FAIL until the gap is fixed.
+        "core_tesseract_broken_legacy_ok": {
+            "OCR_EQUIV_BLOCK": "ocr_core.engines.tesseract,paddleocr"},
     }
     out = {}
     for name, extra in probes.items():
@@ -376,10 +386,18 @@ def fallback_probes(sample_path: str) -> dict:
 
 
 def environment() -> dict:
+    version = langs = None
+    if shutil.which("tesseract"):
+        version = subprocess.run(["tesseract", "--version"], capture_output=True,
+                                 text=True).stdout.splitlines()[0]
+        langs = subprocess.run(["tesseract", "--list-langs"], capture_output=True,
+                               text=True).stdout.splitlines()[1:]
     return {
         "platform": platform.platform(),
         "python": sys.version.split()[0],
         "tesseract_binary": shutil.which("tesseract"),
+        "tesseract_version": version,
+        "tesseract_langs": langs,
         "pytesseract": _importable("pytesseract"),
         "paddleocr": _importable("paddleocr"),
         "ocr_core": _importable("ocr_core"),
@@ -485,6 +503,8 @@ def main() -> int:
             "environment": environment(),
             "samples": rows,
             "aggregate": aggregate(rows),
+            "aggregate_images_only": aggregate(
+                {k: v for k, v in rows.items() if v["kind"] == "image"}),
             "fallback_probes": fallback_probes(first_image),
         }
         if args.out_json:
