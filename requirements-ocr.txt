@@ -6,7 +6,5 @@ pytesseract>=0.3.13
 paddleocr>=2.7.0
 paddlepaddle>=2.5.0
 
-# ⚠️ الاعتماد التالي مربوط بمستودع git شخصي — أي حذف/إعادة تسمية له يكسر
-# التثبيت، لذا يُثبَّت فقط مع هذا الـextra ولم يعد إجبارياً (مراجعة كيمي).
-# البديل الآمن عند الحاجة: رفع الحزمة إلى PyPI أو تضمين wheel محلي في المستودع.
-marathon-ocr-core[tesseract] @ git+https://github.com/DrAbdulmalek/ocr-core.git@v0.5.0
+# ocr-core pin lives in ONE place only (requirements-ocr-core.txt).
+-r requirements-ocr-core.txt

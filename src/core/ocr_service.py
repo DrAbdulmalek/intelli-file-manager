@@ -1,8 +1,8 @@
 """خدمة OCR المركزية — مدعومة من مكتبة ocr-core المشتركة.
 
 Single source of truth for OCR in IntelliFile:
-  - المحركات من ``ocr_core.engines``: PaddleEngine (الأفضل للعربية عند توفر
-    extra ``[paddle]``) ثم TesseractEngine كاحتياطي — بترتيب fallback موحد.
+  - المحركات عبر سجل ocr-core الكسول ``ocr_core.engines.registry.get_engine``:
+    paddle (الأفضل للعربية) ثم tesseract كاحتياطي — بترتيب fallback موحد.
   - إن لم تكن ocr-core مثبتة: تراجع رشيق إلى مسار pytesseract المباشر
     (سلوك ما قبل المركزية) فلا ينكسر أي تثبيت قائم.
   - معالجة لاحقة اختيارية (معطلة افتراضيًا حفاظًا على السلوك): تصحيحات
@@ -36,18 +36,15 @@ def ocr_core_available() -> bool:
 
 
 def _build_engines() -> list:
-    """محركات ocr-core بترتيب التفضيل: Paddle (عربي) ثم Tesseract."""
+    """محركات ocr-core عبر السجل الكسول بترتيب التفضيل: paddle ثم tesseract."""
     engines: list = []
-    try:
-        from ocr_core.engines.paddle import PaddleEngine
-        engines.append(PaddleEngine(lang="ar"))
-    except Exception as exc:  # ImportError أو غياب paddleocr
-        logger.debug("PaddleEngine غير متاح: %s", exc)
-    try:
-        from ocr_core.engines.tesseract import TesseractEngine
-        engines.append(TesseractEngine(lang="ara+eng"))
-    except Exception as exc:
-        logger.debug("TesseractEngine غير متاح: %s", exc)
+    for name, kwargs in (("paddle", {"lang": "ar"}),
+                         ("tesseract", {"lang": "ara+eng"})):
+        try:
+            from ocr_core.engines.registry import get_engine
+            engines.append(get_engine(name, **kwargs))
+        except Exception as exc:  # ImportError أو غياب الاعتماد الاختياري
+            logger.debug("محرك %s غير متاح: %s", name, exc)
     return engines
 
 
