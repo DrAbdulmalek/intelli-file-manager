@@ -91,8 +91,32 @@ def test_all_engines_fail_no_raise(monkeypatch, tmp_path):
         _FakeEngine("paddle", exc=RuntimeError("a")),
         _FakeEngine("tesseract", _FakeResult(text="", error="empty")),
     ])
+    monkeypatch.setattr(
+        ocr_service, "_legacy_pytesseract",
+        lambda p: {"ocr_success": False, "extracted_text": "", "ocr_error": "no legacy"},
+    )
     res = ocr_service.ocr_image(img)
     assert res["ocr_success"] is False and res["extracted_text"] == ""
+    assert res["paddle_error"] == "a" and res["legacy_error"] == "no legacy"
+
+
+def test_core_failure_falls_back_to_legacy(monkeypatch, tmp_path):
+    """G6: كسر محرك النواة + غياب paddle ⇒ تراجع إلى legacy لا فشل."""
+    img = _png(tmp_path)
+    _use_engines(monkeypatch, [
+        _FakeEngine("paddle", _FakeResult(text="nope"), avail=False),
+        _FakeEngine("tesseract", exc=RuntimeError("core tesseract broken")),
+    ])
+    monkeypatch.setattr(
+        ocr_service, "_legacy_pytesseract",
+        lambda p: {"extracted_text": "نص legacy", "ocr_engine": "tesseract(legacy)",
+                   "ocr_success": True},
+    )
+    res = ocr_service.ocr_image(img)
+    assert res["ocr_success"] is True
+    assert res["extracted_text"] == "نص legacy"
+    assert res["ocr_engine"] == "tesseract(legacy)"
+    assert res["tesseract_error"] == "core tesseract broken"
 
 
 def test_legacy_fallback_without_ocr_core(monkeypatch):
