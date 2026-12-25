@@ -167,8 +167,23 @@ def ocr_image(filepath: str, postprocess: bool = False,
             except Exception as exc:
                 errors[f"{ename}_error"] = str(exc)
         if "extracted_text" not in result:
-            result.update(errors)
-            result.update({"ocr_success": False, "extracted_text": ""})
+            # G6: محركات النواة موجودة لكنها كلها فشلت/غير متاحة (مثلاً
+            # كسر وحدة tesseract في core مع غياب paddle) — تراجع إلى
+            # مسار legacy المباشر بدل الفشل، مع حفظ تشخيصات النواة.
+            legacy = _legacy_pytesseract(str(filepath))
+            if legacy.get("ocr_success") and legacy.get("extracted_text", "").strip():
+                text = legacy["extracted_text"].strip()
+                result = {
+                    "extracted_text": text[:max_chars] if max_chars else text,
+                    "ocr_engine": legacy.get("ocr_engine", "tesseract(legacy)"),
+                    "ocr_success": True,
+                }
+                result.update(errors)
+            else:
+                result.update(errors)
+                if legacy.get("ocr_error"):
+                    result["legacy_error"] = legacy["ocr_error"]
+                result.update({"ocr_success": False, "extracted_text": ""})
 
     if postprocess and result.get("extracted_text"):
         corrected, info = _postprocess_text(result["extracted_text"])
