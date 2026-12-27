@@ -266,3 +266,11 @@ def test_plugin_discovered_and_loaded_by_manager():
     assert "pii_gate" in manager.discover_plugins()
     assert manager.load_plugin("pii_gate") is True
     assert "pii_gate" in manager.loaded_plugins
+
+
+def test_find_syrian_phone_formats():
+    """صيغ الجوال السوري تُكتشف (09xx / +963 / 00963) — محاكاة 2026-12-28"""
+    findings = find_pii("0933123456 ثم +963933123456 ثم 00963933123456")
+    assert [f.kind for f in findings] == [KIND_PHONE, KIND_PHONE, KIND_PHONE]
+    assert mask_text("اتصال-0933123456.txt", find_pii("اتصال-0933123456.txt")) == \
+        "اتصال-[PII:phone].txt"
