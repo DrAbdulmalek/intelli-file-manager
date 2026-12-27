@@ -86,6 +86,34 @@ def main():
     rag_parser.add_argument("query", help="السؤال")
     rag_parser.add_argument("--path", nargs="?", default=".", help="مسار الملفات")
 
+    # أمر أرشفة المصادر (قراءة فقط — وثيقة التصميم docs/SOURCE_ARCHIVE_DESIGN.md)
+    sa_parser = subparsers.add_parser(
+        "source-archive",
+        help="وضع أرشفة المصادر: ingest/sort/report للقراءة فقط",
+    )
+    sa_sub = sa_parser.add_subparsers(dest="sa_stage")
+    sa_ingest = sa_sub.add_parser(
+        "ingest", help="إدخال مجلد مصدر: جرد وبصمات SHA-256 دون أي كتابة على المصدر")
+    sa_ingest.add_argument(
+        "--source", action="append", required=True,
+        help="مجلد المصدر المفرَّغ (يمكن تكرار الخيار لعدة مصادر)")
+    sa_ingest.add_argument(
+        "--workspace", required=True,
+        help="مجلد العمل الذي يُكتب فيه الفهرس والتقارير (خارج مجلدات المصادر)")
+    sa_ingest.add_argument(
+        "--id", action="append", default=None,
+        help="معرّف كل مصدر بالترتيب نفسه مثل CD-0001 (اختياري، الافتراضي اسم المجلد)")
+    sa_report = sa_sub.add_parser(
+        "report", help="تقرير الجودة والتكرار التام عبر المصادر المدخلة")
+    sa_report.add_argument(
+        "--workspace", required=True, help="مجلد العمل نفسه المستخدم في ingest")
+    sa_sort = sa_sub.add_parser(
+        "sort", help="خطة فرز من سجلات ingest داخل workspace فقط — بلا نقل أو حذف أو عزل")
+    sa_sort.add_argument("--workspace", required=True, help="مجلد العمل")
+    sa_export = sa_sub.add_parser(
+        "export", help="حزم تصدير داخل workspace فقط ببوابتي الحقوق وPII — بلا أي رفع خارجي")
+    sa_export.add_argument("--workspace", required=True, help="مجلد العمل")
+
     args = parser.parse_args()
 
     # إنشاء مجلد البيانات — يجب أن يسبق تهيئة التسجيل: setup_logging يفتح
@@ -108,17 +136,39 @@ def main():
 
         # بناء قائمة الأوامر
         cmd_args = [args.command]
-        for key in vars(args):
-            if key in ("command", "verbose", "no_gui", "cli", "web", "config"):
-                continue
-            val = getattr(args, key)
-            if val is not None and val is not False:
-                if isinstance(val, bool) and val:
-                    cmd_args.append(f"--{key.replace('_', '-')}")
-                elif isinstance(val, bool):
+        if args.command == "source-archive":
+            # تمرير صريح بأسماء الخيارات: الحلقة العامة أدناه مصممة للأوامر
+            # القديمة الموضعية وتمرر قيم الخيارات الاختيارية بلا أسمائها،
+            # بينما كل خيارات أرشفة المصادر اختيارية ذات قيم (أو قوائم
+            # قابلة للتكرار) فتُمرر أسماؤها كما هي، والقوائم عنصراً عنصراً.
+            cmd_args.append(getattr(args, "sa_stage", None) or "")
+            for key, val in vars(args).items():
+                if key in ("command", "sa_stage", "verbose", "no_gui",
+                           "cli", "web", "config"):
                     continue
+                if val is None or val is False:
+                    continue
+                flag = "--" + key.replace("_", "-")
+                if isinstance(val, bool):
+                    cmd_args.append(flag)
+                elif isinstance(val, (list, tuple)):
+                    for item in val:
+                        cmd_args.extend([flag, str(item)])
                 else:
-                    cmd_args.append(str(val))
+                    cmd_args.extend([flag, str(val)])
+        else:
+            # الحلقة العامة كما هي — لا تغيير سلوك للأوامر القائمة
+            for key in vars(args):
+                if key in ("command", "verbose", "no_gui", "cli", "web", "config"):
+                    continue
+                val = getattr(args, key)
+                if val is not None and val is not False:
+                    if isinstance(val, bool) and val:
+                        cmd_args.append(f"--{key.replace('_', '-')}")
+                    elif isinstance(val, bool):
+                        continue
+                    else:
+                        cmd_args.append(str(val))
 
         result = cli.execute_command(args.command, cmd_args[1:])
         if not result.get("success"):

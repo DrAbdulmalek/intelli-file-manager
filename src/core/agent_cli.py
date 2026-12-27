@@ -66,6 +66,34 @@ class AgentCLI:
         rag.add_argument("query", help="السؤال")
         rag.add_argument("--path", nargs="?", default=".", help="مسار الملفات")
 
+        # أمر أرشفة المصادر (قراءة فقط — وثيقة التصميم docs/SOURCE_ARCHIVE_DESIGN.md)
+        sa = subparsers.add_parser(
+            "source-archive",
+            help="وضع أرشفة المصادر: ingest/sort/report للقراءة فقط",
+        )
+        sa_sub = sa.add_subparsers(dest="sa_stage")
+        sa_ingest = sa_sub.add_parser(
+            "ingest", help="إدخال مجلد مصدر: جرد وبصمات SHA-256 دون أي كتابة على المصدر")
+        sa_ingest.add_argument(
+            "--source", action="append", required=True,
+            help="مجلد المصدر المفرَّغ (يمكن تكرار الخيار لعدة مصادر)")
+        sa_ingest.add_argument(
+            "--workspace", required=True,
+            help="مجلد العمل الذي يُكتب فيه الفهرس والتقارير (خارج مجلدات المصادر)")
+        sa_ingest.add_argument(
+            "--id", action="append", default=None,
+            help="معرّف كل مصدر بالترتيب نفسه مثل CD-0001 (اختياري، الافتراضي اسم المجلد)")
+        sa_report = sa_sub.add_parser(
+            "report", help="تقرير الجودة والتكرار التام عبر المصادر المدخلة")
+        sa_report.add_argument(
+            "--workspace", required=True, help="مجلد العمل نفسه المستخدم في ingest")
+        sa_sort = sa_sub.add_parser(
+            "sort", help="خطة فرز من سجلات ingest داخل workspace فقط — بلا نقل أو حذف أو عزل")
+        sa_sort.add_argument("--workspace", required=True, help="مجلد العمل")
+        sa_export = sa_sub.add_parser(
+            "export", help="حزم تصدير داخل workspace فقط ببوابتي الحقوق وPII — بلا أي رفع خارجي")
+        sa_export.add_argument("--workspace", required=True, help="مجلد العمل")
+
         return parser
 
     def parse_args(self, args=None):
@@ -94,6 +122,8 @@ class AgentCLI:
             return self._cmd_voice(parsed)
         elif parsed.command == "rag":
             return self._cmd_rag(parsed)
+        elif parsed.command == "source-archive":
+            return self._cmd_source_archive(parsed)
         else:
             self.parser.print_help()
             return {"success": False, "error": "أمر غير معروف"}
@@ -256,6 +286,91 @@ class AgentCLI:
         print(f"\n📖 سؤال: {args.query}")
         print(f"\n💡 الإجابة:\n{answer}")
         return {"success": True, "answer": answer}
+
+    def _cmd_source_archive(self, args) -> dict:
+        """أرشفة المصادر — ingest/report للقراءة فقط (لا حذف ولا نقل ولا رفع)"""
+        from .source_archive import (
+            SourceArchiveError,
+            build_report,
+            export_workspace,
+            ingest_source,
+            sort_workspace,
+            write_report,
+        )
+
+        stage = getattr(args, "sa_stage", None)
+        if stage == "ingest":
+            sources = list(args.source or [])
+            ids = list(args.id or [])
+            if len(ids) > len(sources):
+                return {"success": False,
+                        "error": "عدد المعرفات (--id) أكبر من عدد المصادر (--source)"}
+            try:
+                written = [ingest_source(s, args.workspace,
+                                         source_id=(ids[i] if i < len(ids) else None))
+                           for i, s in enumerate(sources)]
+            except SourceArchiveError as e:
+                return {"success": False, "error": str(e)}
+            for w in written:
+                st = w["stats"]
+                print(f"\n📦 المصدر {w['id']}: ملفات {st['files_total']} "
+                      f"(بصمات {st['files_hashed']}، غير قابل للقراءة {st['files_unreadable']}، "
+                      f"روابط {st['symlinks']}) — الحقوق: {w['rights']}")
+            print("قراءة فقط: لم يُعدَّل مجلد المصدر ولا حُذف منه شيء.")
+            return {"success": True, "action": "source-archive ingest",
+                    "sources": [w["id"] for w in written],
+                    "workspace": args.workspace,
+                    "records": [w["stats"] for w in written]}
+
+        if stage == "report":
+            try:
+                json_path, md_path = write_report(args.workspace)
+                report = build_report(args.workspace)
+            except SourceArchiveError as e:
+                return {"success": False, "error": str(e)}
+            t = report["totals"]
+            print(f"\n📊 التكرار التام عبر المصادر: {t['duplicate_groups']} مجموعة "
+                  f"({t['reclaimable_bytes']} بايت قابلة للاسترداد نظرياً)")
+            print(f"📄 التقرير: {json_path}")
+            print(f"📄 الملخص: {md_path}")
+            return {"success": True, "action": "source-archive report",
+                    "report_json": str(json_path), "report_md": str(md_path),
+                    "totals": t}
+
+        if stage == "sort":
+            try:
+                summary = sort_workspace(args.workspace)
+            except SourceArchiveError as e:
+                return {"success": False, "error": str(e)}
+            print(f"\n🗂️ خطة فرز: {summary['records']} سجلاً من "
+                  f"{summary['sources']} مصدراً — وجهات: {summary['destinations']}")
+            print(f"📄 الخطة: {summary['plan_file']}")
+            print(f"📄 التقرير: {summary['report_md']}")
+            print("خطة فقط: لا نقل ولا حذف ولا عزل ولا رفع — التنفيذ قرار المالك.")
+            return {"success": True, "action": "source-archive sort",
+                    "plan_file": summary["plan_file"],
+                    "report_json": summary["report_json"],
+                    "report_md": summary["report_md"],
+                    "summary": summary}
+
+        if stage == "export":
+            try:
+                summary = export_workspace(args.workspace)
+            except SourceArchiveError as e:
+                return {"success": False, "error": str(e)}
+            print(f"\n📦 حزم تصدير داخل workspace: {summary['exported_files']} ملفاً "
+                  f"في {len(summary['packages'])} حزمة — مستبعد موثق: "
+                  f"{summary['excluded_files']}")
+            print(f"📄 التقرير: {summary['report_md']}")
+            print("بلا أي رفع خارجي ولا حذف أو نقل من المصادر — الرفع قرار المالك.")
+            return {"success": True, "action": "source-archive export",
+                    "manifest_file": summary["manifest_file"],
+                    "report_json": summary["report_json"],
+                    "report_md": summary["report_md"],
+                    "summary": summary}
+
+        return {"success": False,
+                "error": "مرحلة غير معروفة %r — المنفَّذ: ingest و sort و report و export" % stage}
 
 
 def main():
