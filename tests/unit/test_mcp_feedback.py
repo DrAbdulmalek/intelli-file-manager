@@ -242,6 +242,9 @@ def test_undo_last_ambiguous_legacy_not_success(tmp_path):
     assert dest.exists()  # لا عكس ولا حذف
 
 
+@pytest.mark.skipif(
+    hasattr(__import__("os"), "geteuid") and __import__("os").geteuid() == 0,
+    reason="root يتجاوز أذونات القراءة-فقط، فلا يفشل التراجع كما يفترض الاختبار")
 def test_undo_last_rollback_failure_not_success(tmp_path):
     # F19 متابعة: إجراء ناجح الأصل فشل عكسه (v2) — success=False وسبب التراجع
     server = _server(tmp_path)
