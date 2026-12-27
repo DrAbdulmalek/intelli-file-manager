@@ -66,6 +66,34 @@ class AgentCLI:
         rag.add_argument("query", help="السؤال")
         rag.add_argument("--path", nargs="?", default=".", help="مسار الملفات")
 
+        # أمر أرشفة المصادر (قراءة فقط — وثيقة التصميم docs/SOURCE_ARCHIVE_DESIGN.md)
+        sa = subparsers.add_parser(
+            "source-archive",
+            help="وضع أرشفة المصادر: ingest/report للقراءة فقط",
+        )
+        sa_sub = sa.add_subparsers(dest="sa_stage")
+        sa_ingest = sa_sub.add_parser(
+            "ingest", help="إدخال مجلد مصدر: جرد وبصمات SHA-256 دون أي كتابة على المصدر")
+        sa_ingest.add_argument(
+            "--source", action="append", required=True,
+            help="مجلد المصدر المفرَّغ (يمكن تكرار الخيار لعدة مصادر)")
+        sa_ingest.add_argument(
+            "--workspace", required=True,
+            help="مجلد العمل الذي يُكتب فيه الفهرس والتقارير (خارج مجلدات المصادر)")
+        sa_ingest.add_argument(
+            "--id", action="append", default=None,
+            help="معرّف كل مصدر بالترتيب نفسه مثل CD-0001 (اختياري، الافتراضي اسم المجلد)")
+        sa_report = sa_sub.add_parser(
+            "report", help="تقرير الجودة والتكرار التام عبر المصادر المدخلة")
+        sa_report.add_argument(
+            "--workspace", required=True, help="مجلد العمل نفسه المستخدم في ingest")
+        sa_sort = sa_sub.add_parser(
+            "sort", help="تصنيف/تكرار قريب/OCR/فهرسة — مصمَّمة وغير منفَّذة بعد")
+        sa_sort.add_argument("--workspace", required=True, help="مجلد العمل")
+        sa_export = sa_sub.add_parser(
+            "export", help="حزم archive.org وبيانات التدريب — مصمَّمة وغير منفَّذة بعد")
+        sa_export.add_argument("--workspace", required=True, help="مجلد العمل")
+
         return parser
 
     def parse_args(self, args=None):
@@ -94,6 +122,8 @@ class AgentCLI:
             return self._cmd_voice(parsed)
         elif parsed.command == "rag":
             return self._cmd_rag(parsed)
+        elif parsed.command == "source-archive":
+            return self._cmd_source_archive(parsed)
         else:
             self.parser.print_help()
             return {"success": False, "error": "أمر غير معروف"}
@@ -256,6 +286,59 @@ class AgentCLI:
         print(f"\n📖 سؤال: {args.query}")
         print(f"\n💡 الإجابة:\n{answer}")
         return {"success": True, "answer": answer}
+
+    def _cmd_source_archive(self, args) -> dict:
+        """أرشفة المصادر — ingest/report للقراءة فقط (لا حذف ولا نقل ولا رفع)"""
+        from .source_archive import (
+            SourceArchiveError,
+            build_report,
+            ingest_source,
+            write_report,
+        )
+
+        stage = getattr(args, "sa_stage", None)
+        if stage == "ingest":
+            sources = list(args.source or [])
+            ids = list(args.id or [])
+            if len(ids) > len(sources):
+                return {"success": False,
+                        "error": "عدد المعرفات (--id) أكبر من عدد المصادر (--source)"}
+            try:
+                written = [ingest_source(s, args.workspace,
+                                         source_id=(ids[i] if i < len(ids) else None))
+                           for i, s in enumerate(sources)]
+            except SourceArchiveError as e:
+                return {"success": False, "error": str(e)}
+            for w in written:
+                st = w["stats"]
+                print(f"\n📦 المصدر {w['id']}: ملفات {st['files_total']} "
+                      f"(بصمات {st['files_hashed']}، غير قابل للقراءة {st['files_unreadable']}، "
+                      f"روابط {st['symlinks']}) — الحقوق: {w['rights']}")
+            print("قراءة فقط: لم يُعدَّل مجلد المصدر ولا حُذف منه شيء.")
+            return {"success": True, "action": "source-archive ingest",
+                    "sources": [w["id"] for w in written],
+                    "workspace": args.workspace,
+                    "records": [w["stats"] for w in written]}
+
+        if stage == "report":
+            try:
+                json_path, md_path = write_report(args.workspace)
+                report = build_report(args.workspace)
+            except SourceArchiveError as e:
+                return {"success": False, "error": str(e)}
+            t = report["totals"]
+            print(f"\n📊 التكرار التام عبر المصادر: {t['duplicate_groups']} مجموعة "
+                  f"({t['reclaimable_bytes']} بايت قابلة للاسترداد نظرياً)")
+            print(f"📄 التقرير: {json_path}")
+            print(f"📄 الملخص: {md_path}")
+            return {"success": True, "action": "source-archive report",
+                    "report_json": str(json_path), "report_md": str(md_path),
+                    "totals": t}
+
+        # sort/export: مصمَّمتان وغير منفَّذتين — لا حلول جزئية تخترق الحدود
+        return {"success": False,
+                "error": "المرحلة %r مصمَّمة في docs/SOURCE_ARCHIVE_DESIGN.md "
+                         "وغير منفَّذة بعد — المنفَّذ الآن: ingest و report (قراءة فقط)" % stage}
 
 
 def main():
