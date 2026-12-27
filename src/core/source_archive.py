@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""وضع أرشفة المصادر — الهيكل الأولي للقراءة فقط (مرحلة ingest والتقرير).
+"""وضع أرشفة المصادر — ingest والتقرير وخطة فرز sort، كلها قراءة فقط على المصدر.
 
 المبدأ الحاكم (وثيقة الخطة docs/SOURCE_ARCHIVE_PLAN.md في PR #129):
   - مجلد المصدر يُقرأ فقط: لا كتابة ولا تعديل ولا إعادة تسمية ولا حذف
@@ -20,8 +20,9 @@
     pii_gate وsensitive_barrier.
 
 ما لا تفعله هذه المرحلة (حدود صريحة):
-  - لا تصنيف محتوى ولا OCR عربي ولا فهرسة بحث (مرحلة sort، مصمَّمة في
-    docs/SOURCE_ARCHIVE_DESIGN.md وغير منفَّذة).
+  - sort منفَّذة كخطة فرز من السجلات داخل workspace فقط (انظر قسمها
+    أسفل الوحدة)؛ لا تصنيف محتوى ولا OCR عربي ولا فهرسة بحث بعد —
+    مراحل منفصلة ببواباتها في docs/SOURCE_ARCHIVE_DESIGN.md.
   - لا تكرار قريب (embeddings) — التكرار التام عبر SHA-256 فقط، عبر
     DuplicateDetector القائم (use_embeddings=False).
   - لا حذف ولا نقل ولا رفع لأي مكان — القرار للمالك وحده.
@@ -473,6 +474,199 @@ def format_report_md(report: dict) -> str:
         "---",
         "هذا التقرير للقراءة فقط: لا حذف ولا نقل ولا عزل ولا رفع — كل "
         "القرارات (دمج مكررات، عزل، حقوق الرفع) قرار المالك وفق الخطة.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+# ─── مرحلة sort: خطة فرز موثقة داخل workspace فقط ─────────────────────────
+#
+# حدود هذه المرحلة (قرار المالك: تطوير sort أولاً، والأمان أولاً):
+#   - تصنيف من سجلات ingest وحدها (فئة الامتداد المسجلة) دون قراءة أي
+#     محتوى ملف من المصدر؛ تصنيف المحتوى (magika) وOCR والفهرسة مراحل
+#     لاحقة منفصلة لأنها تقرأ المحتوى وتحتاج بواباتها الخاصة.
+#   - الناتج خطة فرز (sort-plan.jsonl) وتقرير (reports/sort-report.*)
+#     داخل workspace فقط: لا حذف ولا نقل ولا عزل ولا نسخ ولا روابط —
+#     المسار المقترح proposed_path نصٌّ في الخطة لا إجراء.
+#   - بوابة الحقوق: rights != قيمة معتمدة صراحة => export_allowed=False
+#     دائماً، ولا تصنيف يغيّر ذلك.
+#   - بوابة PII: فحص اسم الملف ومساره النسبي عبر pii_gate.inspect_text
+#     (نص وصفي لا محتوى)؛ أي إصابة => review/pii_suspect ولا يدخل
+#     الفرز الاعتيادي. أعداد الأنواع فقط تُسجَّل، لا النص المطابق.
+#   - التكرار التام: نسخة مرجعية واحدة (الأولى بترتيب المصدر/المسار)
+#     وبقية النسخ duplicate_review — عرض للمالك لا عزل.
+#   - idempotent: إعادة التشغيل تعيد توليد الخطة والتقرير كاملين
+#     بكتابة ذرية، والمفتاح source_id + original_path ثابت.
+
+# قيم الحقوق الوحيدة التي تسمح بالتصدير لاحقاً (بوابة export)؛ أي قيمة
+# أخرى — وفي مقدمتها unknown — تعني المنع.
+EXPORTABLE_RIGHTS = frozenset({
+    "public_domain", "own_work", "cc0", "cc_by", "cc_by_sa",
+    "licensed_free", "owner_approved",
+})
+
+
+def _pii_counts_for_path(original_path: str) -> dict:
+    """فحص PII على المسار الوصفي فقط؛ يعيد أعداد الأنواع دون النص المطابق."""
+    try:
+        from src.plugins.pii_gate import inspect_text
+    except Exception:
+        # بوابة غير متاحة = لا فرز اعتيادي؛ يُعلَّم للمراجعة بدل التمرير
+        return {"pii_gate_unavailable": 1}
+    decision = inspect_text(original_path)
+    return dict(getattr(decision, "counts", {}) or {})
+
+
+def _load_sources(ws: Path) -> dict:
+    """سجلات المصادر من sources/*/source.json بمفتاح المعرف."""
+    out: dict = {}
+    root = ws / "sources"
+    if root.is_dir():
+        for path in sorted(root.glob("*/source.json")):
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as e:
+                raise SourceArchiveError(
+                    f"سجل مصدر تالف لا يمكن الفرز فوقه ({path}): {e}") from e
+            out[data.get("id") or path.parent.name] = data
+    return out
+
+
+def sort_workspace(workspace: str | Path) -> dict:
+    """بناء خطة فرز من سجلات ingest — قراءة على المصادر، كتابة في workspace فقط.
+
+    Returns:
+        dict: ملخص الخطة (أعداد لكل وجهة/سبب مراجعة) ومسارات المخرجات.
+
+    Raises:
+        SourceArchiveError: workspace بلا مصادر مدخلة أو سجل مصدر تالف.
+    """
+    ws = Path(workspace).resolve()
+    sources = _load_sources(ws)
+    if not sources:
+        raise SourceArchiveError(
+            "لا مصادر مدخلة في workspace — شغّل ingest أولاً قبل sort")
+    records = load_all_records(ws)
+
+    # النسخة المرجعية لكل بصمة مكررة: الأولى بترتيب (source_id, original_path)
+    canonical: dict[str, tuple] = {}
+    for r in sorted(records, key=lambda x: (x["source_id"], x["original_path"])):
+        h = r.get("sha256")
+        if h and r.get("status") == "ok" and h not in canonical:
+            canonical[h] = (r["source_id"], r["original_path"])
+    dup_hashes = {g["sha256"] for g in find_exact_duplicates(ws)}
+
+    plan: List[dict] = []
+    for r in sorted(records, key=lambda x: (x["source_id"], x["original_path"])):
+        src_meta = sources.get(r["source_id"], {})
+        rights = src_meta.get("rights", "unknown")
+        entry = {
+            "source_id": r["source_id"],
+            "original_path": r["original_path"],
+            "name": r.get("name"),
+            "kind": r.get("kind"),
+            "status": r.get("status"),
+            "size_bytes": r.get("size_bytes") or 0,
+            "sha256": r.get("sha256"),
+            "category": r.get("category"),
+            "rights": rights,
+            "export_allowed": rights in EXPORTABLE_RIGHTS,
+            "destination": None,        # sorted/<فئة> أو review/<سبب>
+            "proposed_path": None,      # نص في الخطة فقط — لا إجراء
+            "review_reason": None,
+            "duplicate_of": None,
+            "pii_counts": {},
+        }
+        if r.get("kind") != "file" or r.get("status") != "ok":
+            entry["destination"] = "review"
+            entry["review_reason"] = (
+                "unreadable" if r.get("status") == "unreadable"
+                else "symlink" if str(r.get("kind", "")).startswith("symlink")
+                else "special")
+        else:
+            pii = _pii_counts_for_path(r["original_path"])
+            entry["pii_counts"] = pii
+            h = r.get("sha256")
+            if pii:
+                entry["destination"] = "review"
+                entry["review_reason"] = "pii_suspect"
+            elif h in dup_hashes and canonical.get(h) != (r["source_id"],
+                                                          r["original_path"]):
+                entry["destination"] = "review"
+                entry["review_reason"] = "duplicate_review"
+                entry["duplicate_of"] = {
+                    "source_id": canonical[h][0],
+                    "original_path": canonical[h][1],
+                }
+            else:
+                category = r.get("category") or "أخرى"
+                entry["destination"] = f"sorted/{category}"
+                entry["proposed_path"] = (
+                    f"sorted/{category}/{r['source_id']}/{r['original_path']}")
+        plan.append(entry)
+
+    dest_counter: Counter = Counter(e["destination"] for e in plan)
+    reason_counter: Counter = Counter(
+        e["review_reason"] for e in plan if e["review_reason"])
+    summary = {
+        "generated_at": _utc_now_iso(),
+        "workspace": str(ws),
+        "mode": "sort plan only (no move/copy/delete/quarantine)",
+        "sources": len(sources),
+        "records": len(plan),
+        "destinations": dict(sorted(dest_counter.items())),
+        "review_reasons": dict(sorted(reason_counter.items())),
+        "export_allowed_records": sum(1 for e in plan if e["export_allowed"]),
+        "export_blocked_records": sum(1 for e in plan if not e["export_allowed"]),
+        "bytes_planned_sorted": sum(
+            e["size_bytes"] for e in plan
+            if str(e["destination"]).startswith("sorted/")),
+        "bytes_review": sum(
+            e["size_bytes"] for e in plan if e["destination"] == "review"),
+    }
+
+    reports_dir = ws / "reports"
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    plan_path = ws / "sort-plan.jsonl"
+    _atomic_write_lines(plan_path, plan)
+    json_path = reports_dir / "sort-report.json"
+    md_path = reports_dir / "sort-report.md"
+    _atomic_write_text(json_path, json.dumps(
+        {**summary, "plan_file": str(plan_path)},
+        ensure_ascii=False, indent=2, sort_keys=True))
+    _atomic_write_text(md_path, format_sort_report_md(summary))
+    return {**summary, "plan_file": str(plan_path),
+            "report_json": str(json_path), "report_md": str(md_path)}
+
+
+def format_sort_report_md(summary: dict) -> str:
+    """ملخص خطة الفرز Markdown عربياً — عرض فقط بلا إجراءات."""
+    lines = [
+        "# تقرير خطة الفرز — sort (خطة فقط، لا تنفيذ على الملفات)",
+        "",
+        f"مولَّد: {summary['generated_at']} — الوضع: {summary['mode']}",
+        f"مجلد العمل: `{summary['workspace']}`",
+        "",
+        f"- المصادر: **{summary['sources']}** — السجلات: **{summary['records']}**",
+        f"- سجلات يسمح تصديرها لاحقاً: {summary['export_allowed_records']} — "
+        f"محظورة بالحقوق: **{summary['export_blocked_records']}** "
+        "(unknown = منع الرفع، ولا تصنيف يغيّر ذلك)",
+        "",
+        "## الوجهات المقترحة",
+        "",
+    ]
+    for dest, count in summary["destinations"].items():
+        lines.append(f"- `{dest}`: {count}")
+    if summary["review_reasons"]:
+        lines += ["", "## أسباب المراجعة", ""]
+        for reason, count in summary["review_reasons"].items():
+            lines.append(f"- `{reason}`: {count}")
+    lines += [
+        "",
+        "---",
+        "هذه خطة موثقة في `sort-plan.jsonl` داخل workspace فقط: لا حذف "
+        "ولا نقل ولا عزل ولا نسخ ولا رفع — التنفيذ قرار المالك لاحقاً، "
+        "وتصنيف المحتوى وOCR والفهرسة مراحل منفصلة لم تُنفَّذ هنا.",
         "",
     ]
     return "\n".join(lines)

@@ -89,7 +89,7 @@ def main():
     # أمر أرشفة المصادر (قراءة فقط — وثيقة التصميم docs/SOURCE_ARCHIVE_DESIGN.md)
     sa_parser = subparsers.add_parser(
         "source-archive",
-        help="وضع أرشفة المصادر: ingest/report للقراءة فقط",
+        help="وضع أرشفة المصادر: ingest/sort/report للقراءة فقط",
     )
     sa_sub = sa_parser.add_subparsers(dest="sa_stage")
     sa_ingest = sa_sub.add_parser(
@@ -108,7 +108,7 @@ def main():
     sa_report.add_argument(
         "--workspace", required=True, help="مجلد العمل نفسه المستخدم في ingest")
     sa_sort = sa_sub.add_parser(
-        "sort", help="تصنيف/تكرار قريب/OCR/فهرسة — مصمَّمة وغير منفَّذة بعد")
+        "sort", help="خطة فرز من سجلات ingest داخل workspace فقط — بلا نقل أو حذف أو عزل")
     sa_sort.add_argument("--workspace", required=True, help="مجلد العمل")
     sa_export = sa_sub.add_parser(
         "export", help="حزم archive.org وبيانات التدريب — مصمَّمة وغير منفَّذة بعد")

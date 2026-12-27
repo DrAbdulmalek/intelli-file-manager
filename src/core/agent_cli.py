@@ -69,7 +69,7 @@ class AgentCLI:
         # أمر أرشفة المصادر (قراءة فقط — وثيقة التصميم docs/SOURCE_ARCHIVE_DESIGN.md)
         sa = subparsers.add_parser(
             "source-archive",
-            help="وضع أرشفة المصادر: ingest/report للقراءة فقط",
+            help="وضع أرشفة المصادر: ingest/sort/report للقراءة فقط",
         )
         sa_sub = sa.add_subparsers(dest="sa_stage")
         sa_ingest = sa_sub.add_parser(
@@ -88,7 +88,7 @@ class AgentCLI:
         sa_report.add_argument(
             "--workspace", required=True, help="مجلد العمل نفسه المستخدم في ingest")
         sa_sort = sa_sub.add_parser(
-            "sort", help="تصنيف/تكرار قريب/OCR/فهرسة — مصمَّمة وغير منفَّذة بعد")
+            "sort", help="خطة فرز من سجلات ingest داخل workspace فقط — بلا نقل أو حذف أو عزل")
         sa_sort.add_argument("--workspace", required=True, help="مجلد العمل")
         sa_export = sa_sub.add_parser(
             "export", help="حزم archive.org وبيانات التدريب — مصمَّمة وغير منفَّذة بعد")
@@ -293,6 +293,7 @@ class AgentCLI:
             SourceArchiveError,
             build_report,
             ingest_source,
+            sort_workspace,
             write_report,
         )
 
@@ -335,10 +336,26 @@ class AgentCLI:
                     "report_json": str(json_path), "report_md": str(md_path),
                     "totals": t}
 
-        # sort/export: مصمَّمتان وغير منفَّذتين — لا حلول جزئية تخترق الحدود
+        if stage == "sort":
+            try:
+                summary = sort_workspace(args.workspace)
+            except SourceArchiveError as e:
+                return {"success": False, "error": str(e)}
+            print(f"\n🗂️ خطة فرز: {summary['records']} سجلاً من "
+                  f"{summary['sources']} مصدراً — وجهات: {summary['destinations']}")
+            print(f"📄 الخطة: {summary['plan_file']}")
+            print(f"📄 التقرير: {summary['report_md']}")
+            print("خطة فقط: لا نقل ولا حذف ولا عزل ولا رفع — التنفيذ قرار المالك.")
+            return {"success": True, "action": "source-archive sort",
+                    "plan_file": summary["plan_file"],
+                    "report_json": summary["report_json"],
+                    "report_md": summary["report_md"],
+                    "summary": summary}
+
+        # export: مصمَّمة وغير منفَّذة — لا حلول جزئية تخترق الحدود
         return {"success": False,
                 "error": "المرحلة %r مصمَّمة في docs/SOURCE_ARCHIVE_DESIGN.md "
-                         "وغير منفَّذة بعد — المنفَّذ الآن: ingest و report (قراءة فقط)" % stage}
+                         "وغير منفَّذة بعد — المنفَّذ الآن: ingest و sort و report (قراءة فقط)" % stage}
 
 
 def main():

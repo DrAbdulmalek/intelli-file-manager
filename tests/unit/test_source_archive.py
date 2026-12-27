@@ -295,7 +295,12 @@ def test_agent_cli_ingest_and_report(tmp_path, two_sources):
 
     r4 = cli.execute_command("source-archive",
                              ["sort", "--workspace", str(ws)])
-    assert r4["success"] is False              # غير منفَّذة — بلا تمويه
+    assert r4["success"] is True               # خطة فرز داخل workspace فقط
+    assert Path(r4["plan_file"]).is_file()
+
+    r5 = cli.execute_command("source-archive",
+                             ["export", "--workspace", str(ws)])
+    assert r5["success"] is False              # غير منفَّذة — بلا تمويه
 
 
 # ─── 10) e2e عبر نقطة الدخول main.py ─────────────────────────────────────
@@ -314,3 +319,77 @@ def test_main_entrypoint_e2e(tmp_path, two_sources):
     assert proc.returncode == 0, proc.stderr[-800:]
     assert load_source_records(ws, "CD-0001")
     assert (ws / "sources" / "CD-0001" / "source.json").is_file()
+
+
+# ─── 11) مرحلة sort: خطة فرز داخل workspace فقط ─────────────────────────
+
+def _ingest_both(tmp_path, two_sources):
+    src1, src2 = two_sources
+    ws = tmp_path / "workspace"
+    ingest_source(src1, ws, source_id="CD-0001")
+    ingest_source(src2, ws, source_id="HDD-01")
+    return src1, src2, ws
+
+
+def test_sort_plan_destinations_and_rights_gate(tmp_path, two_sources):
+    from src.core.source_archive import sort_workspace
+
+    _, _, ws = _ingest_both(tmp_path, two_sources)
+    summary = sort_workspace(ws)
+    plan = [json.loads(line) for line in
+            Path(summary["plan_file"]).read_text(encoding="utf-8").splitlines()
+            if line.strip()]
+    assert summary["records"] == len(plan) == 6
+    # الحقوق unknown في المصدرين: لا سجل يسمح تصديره مهما كان تصنيفه
+    assert summary["export_allowed_records"] == 0
+    assert summary["export_blocked_records"] == 6
+    assert all(e["export_allowed"] is False for e in plan)
+    # نسخة المكرر الثانية مراجعة، والمرجعية فرز اعتيادي
+    dups = [e for e in plan if e["review_reason"] == "duplicate_review"]
+    assert len(dups) == 1
+    assert dups[0]["duplicate_of"]["source_id"] == "CD-0001"
+    sorted_entries = [e for e in plan
+                      if str(e["destination"]).startswith("sorted/")]
+    assert sorted_entries
+    assert all(e["proposed_path"].startswith("sorted/") for e in sorted_entries)
+    # الخطة نص فقط: لا مجلد sorted فعلي ولا نسخ داخل workspace
+    assert not (ws / "sorted").exists()
+
+
+def test_sort_zero_writes_to_source_and_idempotent(tmp_path, two_sources):
+    from src.core.source_archive import sort_workspace
+
+    src1, src2, ws = _ingest_both(tmp_path, two_sources)
+    before1, before2 = _snapshot(src1), _snapshot(src2)
+    first = sort_workspace(ws)
+    plan_first = Path(first["plan_file"]).read_text(encoding="utf-8")
+    second = sort_workspace(ws)
+    plan_second = Path(second["plan_file"]).read_text(encoding="utf-8")
+    assert _snapshot(src1) == before1 and _snapshot(src2) == before2
+    assert plan_first == plan_second            # idempotent حرفياً
+    assert first["destinations"] == second["destinations"]
+
+
+def test_sort_pii_suspect_filename_goes_to_review(tmp_path):
+    from src.core.source_archive import sort_workspace
+
+    src = tmp_path / "CD-0002"
+    src.mkdir()
+    (src / "contact owner@example.com.txt").write_text("x", encoding="utf-8")
+    (src / "عادي.txt").write_text("y", encoding="utf-8")
+    ws = tmp_path / "workspace"
+    ingest_source(src, ws, source_id="CD-0002")
+    summary = sort_workspace(ws)
+    plan = [json.loads(line) for line in
+            Path(summary["plan_file"]).read_text(encoding="utf-8").splitlines()
+            if line.strip()]
+    pii = [e for e in plan if e["review_reason"] == "pii_suspect"]
+    assert len(pii) == 1 and pii[0]["pii_counts"]
+    assert summary["review_reasons"].get("pii_suspect") == 1
+
+
+def test_sort_without_ingest_rejected(tmp_path):
+    from src.core.source_archive import sort_workspace
+
+    with pytest.raises(SourceArchiveError):
+        sort_workspace(tmp_path / "empty-workspace")
