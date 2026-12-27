@@ -495,3 +495,26 @@ def test_export_before_sort_rejected(tmp_path, two_sources):
     _, _, ws = _ingest_both(tmp_path, two_sources)
     with pytest.raises(SourceArchiveError):
         export_workspace(ws)
+
+
+def test_reingest_preserves_owner_fields(tmp_path):
+    """إعادة ingest لا تمسح حقوق المالك وعنوانه وملاحظاته وتاريخ التفريغ."""
+    import json as _json
+
+    from src.core.source_archive import ingest_source
+
+    src = tmp_path / "CD-0009"
+    src.mkdir()
+    (src / "كتاب.txt").write_text("محتوى", encoding="utf-8")
+    ws = tmp_path / "ws"
+    ingest_source(src, ws, source_id="CD-0009")
+    meta_path = ws / "sources" / "CD-0009" / "source.json"
+    meta = _json.loads(meta_path.read_text(encoding="utf-8"))
+    meta.update({"rights": "own_work", "title": "أقراص الوالد",
+                 "notes": "ملاحظة مالك", "dumped_at": "2026-12-28"})
+    meta_path.write_text(_json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    again = ingest_source(src, ws, source_id="CD-0009")
+    assert again["rights"] == "own_work"
+    assert again["title"] == "أقراص الوالد"
+    assert again["notes"] == "ملاحظة مالك"
+    assert again["dumped_at"] == "2026-12-28"

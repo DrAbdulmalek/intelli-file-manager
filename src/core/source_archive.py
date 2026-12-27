@@ -175,6 +175,7 @@ def ingest_source(
     records_path = ws_records / f"{source_id}.jsonl"
 
     # حماية الهوية: نفس المعرف = نفس المصدر (إعادة إدخال)، وإلا تعارض
+    previous: dict = {}
     if src_meta_path.exists():
         try:
             previous = json.loads(src_meta_path.read_text(encoding="utf-8"))
@@ -267,12 +268,15 @@ def ingest_source(
         "schema_version": SCHEMA_VERSION,
         "id": source_id,
         "media_type": media_type,
-        "title": src.name,
+        # حقول المالك تُحفظ عند إعادة الإدخال ولا تُمسح: محاكاة
+        # 2026-12-28 أظهرت أن إعادة ingest كانت تعيد rights إلى
+        # unknown وتمسح العنوان والملاحظات وتاريخ التفريغ.
+        "title": previous.get("title") or src.name,
         "original_path": str(src),
-        "dumped_at": "",           # يكمله المالك (تاريخ التفريغ الفعلي)
+        "dumped_at": previous.get("dumped_at", ""),
         "status": "ingested",
-        "rights": "unknown",       # افتراضي البوابة: unknown = منع الرفع
-        "notes": "",
+        "rights": previous.get("rights") or "unknown",
+        "notes": previous.get("notes", ""),
         "ingested_at": _utc_now_iso(),
         "ingested_by": "intelli-file-manager source-archive ingest (read-only)",
         "hash_algorithm": "sha256",
