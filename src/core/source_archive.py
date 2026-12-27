@@ -670,3 +670,283 @@ def format_sort_report_md(summary: dict) -> str:
         "",
     ]
     return "\n".join(lines)
+
+
+# ─── مرحلة export: حزم داخل workspace فقط، بلا أي رفع خارجي ───────────────
+#
+# حدود هذه المرحلة (عقد workspace المعتمد، القسم 11 من وثيقة التصميم):
+#   - المدخل خطة sort (sort-plan.jsonl) حصراً؛ لا export قبل sort.
+#   - لا يُصدَّر إلا سجل export_allowed بحقوق معتمدة صراحة، ويُعاد فحص
+#     الحقوق من source.json الحالي وقت التصدير لا من الخطة وحدها —
+#     سحب الاعتماد بعد sort يوقف التصدير فوراً.
+#   - unknown والمحمي وPII suspect والمكرر المراجع وغير السليم تُستبعد
+#     كلها وتُوثق أسبابها في تقرير الاستبعاد، لا تُصدَّر ولا تُسقط بصمت.
+#   - النسخ داخل workspace/exports فقط، بقراءة من المصدر دون أي كتابة
+#     عليه، مع تحقق بصمة النسخة مقابل سجل ingest؛ اختلاف البصمة =
+#     استبعاد موثق لا حزمة فاسدة.
+#   - لا رفع لأي مكان خارجي إطلاقاً؛ الحزمة جاهزة لرفع يدوي بقرار المالك.
+#   - idempotent: إعادة التشغيل تعيد توليد الحزم والتقارير، وتزيل من
+#     exports فقط الملفات التي أدارها manifest سابق ولم تعد مؤهلة.
+
+
+def _export_exclusion(entry: dict, current_rights: str) -> Optional[str]:
+    """سبب استبعاد سجل من التصدير أو None إن كان مؤهلاً — بوابات مزدوجة."""
+    if current_rights not in EXPORTABLE_RIGHTS:
+        return f"rights_not_approved:{current_rights}"
+    if not entry.get("export_allowed"):
+        return "rights_not_approved_in_plan"
+    if entry.get("destination") == "review":
+        return f"review:{entry.get('review_reason') or 'unspecified'}"
+    if entry.get("pii_counts"):
+        return "pii_suspect"
+    if _pii_counts_for_path(entry.get("original_path") or ""):
+        return "pii_suspect_recheck"
+    if entry.get("kind") != "file" or entry.get("status") != "ok":
+        return f"not_ok:{entry.get('kind')}/{entry.get('status')}"
+    if not entry.get("sha256"):
+        return "missing_sha256"
+    return None
+
+
+def _copy_verified(src_file: Path, dest: Path, expected_sha: str) -> bool:
+    """نسخ ذري داخل workspace مع تحقق البصمة؛ True إن طابقت النسخة السجل."""
+    if dest.is_file() and not dest.is_symlink():
+        try:
+            if compute_sha256(dest) == expected_sha:
+                return True            # idempotent: نسخة سليمة قائمة
+        except OSError:
+            pass
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(dest.name + ".tmp")
+    with src_file.open("rb") as fin, tmp.open("wb") as fout:
+        while True:
+            chunk = fin.read(1024 * 1024)
+            if not chunk:
+                break
+            fout.write(chunk)
+    if compute_sha256(tmp) != expected_sha:
+        tmp.unlink(missing_ok=True)
+        return False
+    os.replace(tmp, dest)
+    return True
+
+
+def export_workspace(workspace: str | Path) -> dict:
+    """بناء حزم تصدير داخل workspace من خطة sort — بلا رفع خارجي إطلاقاً.
+
+    لكل مصدر له ملفات مؤهلة: exports/<SOURCE_ID>/files/... منسوخة
+    ومتحققاً من بصماتها، وmetadata.json وDATASET_CARD.md وSHA256SUMS.
+    المستبعد كله موثق بأسبابه في reports/export-report.json/.md.
+
+    Raises:
+        SourceArchiveError: لا خطة sort أو سجل مصدر تالف.
+    """
+    ws = Path(workspace).resolve()
+    plan_path = ws / "sort-plan.jsonl"
+    if not plan_path.is_file():
+        raise SourceArchiveError(
+            "لا خطة فرز في workspace — شغّل sort أولاً قبل export")
+    sources = _load_sources(ws)
+    if not sources:
+        raise SourceArchiveError(
+            "لا مصادر مدخلة في workspace — شغّل ingest ثم sort قبل export")
+    plan = [json.loads(line) for line in
+            plan_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+    exports_root = ws / "exports"
+    manifest_path = exports_root / "export-manifest.jsonl"
+    previous_managed: set[str] = set()
+    if manifest_path.is_file():
+        for line in manifest_path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                previous_managed.add(json.loads(line)["export_path"])
+
+    included: List[dict] = []
+    excluded: List[dict] = []
+    for entry in sorted(plan, key=lambda e: (e["source_id"], e["original_path"])):
+        source_id = entry["source_id"]
+        src_meta = sources.get(source_id, {})
+        current_rights = src_meta.get("rights", "unknown")
+        reason = _export_exclusion(entry, current_rights)
+        base = {"source_id": source_id,
+                "original_path": entry["original_path"],
+                "sha256": entry.get("sha256"),
+                "size_bytes": entry.get("size_bytes") or 0,
+                "category": entry.get("category"),
+                "rights": current_rights}
+        if reason:
+            excluded.append({**base, "exclusion_reason": reason})
+            continue
+        src_root = Path(src_meta.get("original_path") or "").resolve()
+        src_file = (src_root / entry["original_path"]).resolve()
+        if src_root not in src_file.parents and src_file != src_root:
+            excluded.append({**base, "exclusion_reason": "path_escapes_source"})
+            continue
+        if not src_file.is_file() or src_file.is_symlink():
+            excluded.append({**base, "exclusion_reason": "source_file_missing"})
+            continue
+        export_rel = f"{source_id}/files/{entry['original_path']}"
+        dest = exports_root / export_rel
+        try:
+            ok = _copy_verified(src_file, dest, entry["sha256"])
+        except OSError as e:
+            excluded.append({**base,
+                             "exclusion_reason": f"copy_failed:{type(e).__name__}"})
+            continue
+        if not ok:
+            excluded.append({**base, "exclusion_reason": "sha256_mismatch"})
+            continue
+        included.append({**base, "export_path": export_rel,
+                         "destination": entry.get("destination")})
+
+    # إزالة ما أدارته الحزمة سابقاً ولم يعد مؤهلاً (سحب حقوق مثلاً) —
+    # داخل exports فقط، وملفات المالك اليدوية هناك لا تُلمس.
+    current_managed = {e["export_path"] for e in included}
+    removed_stale = 0
+    for rel in sorted(previous_managed - current_managed):
+        stale = (exports_root / rel).resolve()
+        if exports_root.resolve() in stale.parents and stale.is_file():
+            stale.unlink()
+            removed_stale += 1
+
+    # بطاقة وبيانات كل حزمة مصدر
+    by_source: dict[str, List[dict]] = {}
+    for e in included:
+        by_source.setdefault(e["source_id"], []).append(e)
+    packages: List[dict] = []
+    for source_id in sorted(by_source):
+        files = sorted(by_source[source_id], key=lambda e: e["original_path"])
+        src_meta = sources.get(source_id, {})
+        pkg_dir = exports_root / source_id
+        pkg_dir.mkdir(parents=True, exist_ok=True)
+        metadata = {
+            "schema_version": SCHEMA_VERSION,
+            "source_id": source_id,
+            "title": src_meta.get("title") or source_id,
+            "media_type": src_meta.get("media_type"),
+            "rights": src_meta.get("rights", "unknown"),
+            "language": "unknown",
+            "generated_at": _utc_now_iso(),
+            "upload": "none — package built locally only; upload is owner decision",
+            "files": [
+                {"original_path": f["original_path"],
+                 "export_path": f["export_path"],
+                 "sha256": f["sha256"],
+                 "size_bytes": f["size_bytes"],
+                 "category": f["category"]}
+                for f in files
+            ],
+            "files_count": len(files),
+            "bytes_total": sum(f["size_bytes"] for f in files),
+        }
+        _atomic_write_text(pkg_dir / "metadata.json", json.dumps(
+            metadata, ensure_ascii=False, indent=2, sort_keys=True))
+        sums = "".join(f"{f['sha256']}  files/{f['original_path']}\n"
+                       for f in files)
+        _atomic_write_text(pkg_dir / "SHA256SUMS", sums)
+        _atomic_write_text(pkg_dir / "DATASET_CARD.md",
+                           format_dataset_card_md(metadata, excluded))
+        packages.append({"source_id": source_id, "files": len(files),
+                         "bytes_total": metadata["bytes_total"],
+                         "rights": metadata["rights"],
+                         "package_dir": str(pkg_dir)})
+
+    exports_root.mkdir(parents=True, exist_ok=True)
+    _atomic_write_lines(manifest_path, included)
+    reason_counter: Counter = Counter(e["exclusion_reason"] for e in excluded)
+    summary = {
+        "generated_at": _utc_now_iso(),
+        "workspace": str(ws),
+        "mode": "export packages inside workspace only (no external upload)",
+        "plan_records": len(plan),
+        "exported_files": len(included),
+        "exported_bytes": sum(e["size_bytes"] for e in included),
+        "excluded_files": len(excluded),
+        "exclusion_reasons": dict(sorted(reason_counter.items())),
+        "packages": packages,
+        "removed_stale_managed_files": removed_stale,
+    }
+    reports_dir = ws / "reports"
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    json_path = reports_dir / "export-report.json"
+    md_path = reports_dir / "export-report.md"
+    _atomic_write_text(json_path, json.dumps(
+        {**summary, "excluded": excluded},
+        ensure_ascii=False, indent=2, sort_keys=True))
+    _atomic_write_text(md_path, format_export_report_md(summary, excluded))
+    return {**summary, "manifest_file": str(manifest_path),
+            "report_json": str(json_path), "report_md": str(md_path)}
+
+
+def format_dataset_card_md(metadata: dict, excluded: List[dict]) -> str:
+    """بطاقة بيانات الحزمة: المصدر والحقوق والتنقية والحدود."""
+    own_excluded = [e for e in excluded
+                    if e["source_id"] == metadata["source_id"]]
+    reasons: Counter = Counter(e["exclusion_reason"] for e in own_excluded)
+    lines = [
+        f"# بطاقة بيانات — حزمة {metadata['source_id']}",
+        "",
+        f"- العنوان: {metadata['title']}",
+        f"- المصدر: `{metadata['source_id']}` ({metadata['media_type']})",
+        f"- الحقوق: `{metadata['rights']}` — معتمدة صراحة من المالك، "
+        "وunknown كان سيمنع بناء الحزمة أصلاً",
+        f"- الملفات: {metadata['files_count']} — الحجم: "
+        f"{metadata['bytes_total']} بايت — اللغة: غير محددة بعد",
+        f"- مولَّدة: {metadata['generated_at']} محلياً داخل workspace؛ "
+        "**لم تُرفع لأي مكان** — الرفع قرار مالك منفصل",
+        "",
+        "## التنقية والاستبعاد",
+        "",
+        "دخل الحزمة فقط ما اجتاز بوابتي الحقوق وPII ولم يكن مكرراً "
+        "مراجعاً ولا غير سليم، وتحققت بصمة كل نسخة مقابل سجل ingest.",
+    ]
+    if reasons:
+        lines += ["", "مستبعد من هذا المصدر بأسبابه:", ""]
+        for reason, count in sorted(reasons.items()):
+            lines.append(f"- `{reason}`: {count}")
+    lines += [
+        "",
+        "## الحدود",
+        "",
+        "لا تصنيف محتوى ولا OCR ولا فهرسة في هذه الحزمة بعد؛ الفئات من "
+        "الامتداد فقط. البيانات الوصفية الكاملة في `metadata.json` "
+        "والبصمات في `SHA256SUMS`.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def format_export_report_md(summary: dict, excluded: List[dict]) -> str:
+    """تقرير التصدير Markdown عربياً — ما صُدّر وما استُبعد ولماذا."""
+    lines = [
+        "# تقرير التصدير — export (حزم داخل workspace فقط، بلا رفع)",
+        "",
+        f"مولَّد: {summary['generated_at']} — الوضع: {summary['mode']}",
+        f"مجلد العمل: `{summary['workspace']}`",
+        "",
+        f"- سجلات الخطة: {summary['plan_records']} — صُدّر: "
+        f"**{summary['exported_files']}** ملفاً "
+        f"({summary['exported_bytes']} بايت) في "
+        f"{len(summary['packages'])} حزمة — استُبعد: "
+        f"**{summary['excluded_files']}** بأسباب موثقة",
+        "",
+        "## الحزم",
+        "",
+    ]
+    if not summary["packages"]:
+        lines.append("لا حزم — لا ملف اجتاز بوابتي الحقوق وPII بعد.")
+    for p in summary["packages"]:
+        lines.append(f"- `{p['source_id']}`: {p['files']} ملفاً، "
+                     f"{p['bytes_total']} بايت، حقوق `{p['rights']}`")
+    if summary["exclusion_reasons"]:
+        lines += ["", "## أسباب الاستبعاد", ""]
+        for reason, count in summary["exclusion_reasons"].items():
+            lines.append(f"- `{reason}`: {count}")
+    lines += [
+        "",
+        "---",
+        "لم يُرفع أي شيء لأي مكان خارجي، ولم يُحذف أو يُنقل أو يُعزل "
+        "شيء من المصادر — النسخ داخل workspace فقط، والرفع قرار المالك.",
+        "",
+    ]
+    return "\n".join(lines)

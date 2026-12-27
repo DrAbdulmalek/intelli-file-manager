@@ -91,7 +91,7 @@ class AgentCLI:
             "sort", help="خطة فرز من سجلات ingest داخل workspace فقط — بلا نقل أو حذف أو عزل")
         sa_sort.add_argument("--workspace", required=True, help="مجلد العمل")
         sa_export = sa_sub.add_parser(
-            "export", help="حزم archive.org وبيانات التدريب — مصمَّمة وغير منفَّذة بعد")
+            "export", help="حزم تصدير داخل workspace فقط ببوابتي الحقوق وPII — بلا أي رفع خارجي")
         sa_export.add_argument("--workspace", required=True, help="مجلد العمل")
 
         return parser
@@ -292,6 +292,7 @@ class AgentCLI:
         from .source_archive import (
             SourceArchiveError,
             build_report,
+            export_workspace,
             ingest_source,
             sort_workspace,
             write_report,
@@ -352,10 +353,24 @@ class AgentCLI:
                     "report_md": summary["report_md"],
                     "summary": summary}
 
-        # export: مصمَّمة وغير منفَّذة — لا حلول جزئية تخترق الحدود
+        if stage == "export":
+            try:
+                summary = export_workspace(args.workspace)
+            except SourceArchiveError as e:
+                return {"success": False, "error": str(e)}
+            print(f"\n📦 حزم تصدير داخل workspace: {summary['exported_files']} ملفاً "
+                  f"في {len(summary['packages'])} حزمة — مستبعد موثق: "
+                  f"{summary['excluded_files']}")
+            print(f"📄 التقرير: {summary['report_md']}")
+            print("بلا أي رفع خارجي ولا حذف أو نقل من المصادر — الرفع قرار المالك.")
+            return {"success": True, "action": "source-archive export",
+                    "manifest_file": summary["manifest_file"],
+                    "report_json": summary["report_json"],
+                    "report_md": summary["report_md"],
+                    "summary": summary}
+
         return {"success": False,
-                "error": "المرحلة %r مصمَّمة في docs/SOURCE_ARCHIVE_DESIGN.md "
-                         "وغير منفَّذة بعد — المنفَّذ الآن: ingest و sort و report (قراءة فقط)" % stage}
+                "error": "مرحلة غير معروفة %r — المنفَّذ: ingest و sort و report و export" % stage}
 
 
 def main():

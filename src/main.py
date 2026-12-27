@@ -111,7 +111,7 @@ def main():
         "sort", help="خطة فرز من سجلات ingest داخل workspace فقط — بلا نقل أو حذف أو عزل")
     sa_sort.add_argument("--workspace", required=True, help="مجلد العمل")
     sa_export = sa_sub.add_parser(
-        "export", help="حزم archive.org وبيانات التدريب — مصمَّمة وغير منفَّذة بعد")
+        "export", help="حزم تصدير داخل workspace فقط ببوابتي الحقوق وPII — بلا أي رفع خارجي")
     sa_export.add_argument("--workspace", required=True, help="مجلد العمل")
 
     args = parser.parse_args()

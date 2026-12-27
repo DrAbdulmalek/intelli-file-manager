@@ -300,7 +300,9 @@ def test_agent_cli_ingest_and_report(tmp_path, two_sources):
 
     r5 = cli.execute_command("source-archive",
                              ["export", "--workspace", str(ws)])
-    assert r5["success"] is False              # غير منفَّذة — بلا تمويه
+    assert r5["success"] is True               # حزم داخل workspace فقط
+    assert r5["summary"]["exported_files"] == 0   # unknown = منع التصدير
+    assert Path(r5["report_md"]).is_file()
 
 
 # ─── 10) e2e عبر نقطة الدخول main.py ─────────────────────────────────────
@@ -393,3 +395,103 @@ def test_sort_without_ingest_rejected(tmp_path):
 
     with pytest.raises(SourceArchiveError):
         sort_workspace(tmp_path / "empty-workspace")
+
+
+# ─── 12) مرحلة export: حزم داخل workspace فقط ببوابتي الحقوق وPII ────────
+
+def _approve_rights(ws, source_id, rights="own_work"):
+    path = ws / "sources" / source_id / "source.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["rights"] = rights
+    path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+
+def test_export_rights_gate_unknown_exports_nothing(tmp_path, two_sources):
+    from src.core.source_archive import export_workspace, sort_workspace
+
+    _, _, ws = _ingest_both(tmp_path, two_sources)
+    sort_workspace(ws)
+    summary = export_workspace(ws)
+    # الحقوق unknown في المصدرين: صفر تصدير وكل الاستبعاد موثق بالسبب
+    assert summary["exported_files"] == 0
+    assert summary["packages"] == []
+    assert summary["excluded_files"] == summary["plan_records"] == 6
+    assert summary["exclusion_reasons"] == {"rights_not_approved:unknown": 6}
+    assert (ws / "reports" / "export-report.md").is_file()
+
+
+def test_export_approved_source_package_and_exclusions(tmp_path, two_sources):
+    from src.core.source_archive import export_workspace, sort_workspace
+
+    src1, src2, ws = _ingest_both(tmp_path, two_sources)
+    _approve_rights(ws, "CD-0001")          # مصدر واحد معتمد فقط
+    sort_workspace(ws)
+    before1, before2 = _snapshot(src1), _snapshot(src2)
+    summary = export_workspace(ws)
+    assert _snapshot(src1) == before1 and _snapshot(src2) == before2
+    # ملفات CD-0001 الأربعة مؤهلة (المرجعية للمكرر منها)، وHDD-01 محظور
+    assert summary["exported_files"] == 4
+    assert [p["source_id"] for p in summary["packages"]] == ["CD-0001"]
+    assert summary["exclusion_reasons"] == {"rights_not_approved:unknown": 2}
+    pkg = ws / "exports" / "CD-0001"
+    assert (pkg / "metadata.json").is_file()
+    assert (pkg / "DATASET_CARD.md").is_file()
+    assert (pkg / "SHA256SUMS").is_file()
+    meta = json.loads((pkg / "metadata.json").read_text(encoding="utf-8"))
+    assert meta["rights"] == "own_work" and meta["files_count"] == 4
+    for f in meta["files"]:
+        copied = ws / "exports" / f["export_path"]
+        assert hashlib.sha256(copied.read_bytes()).hexdigest() == f["sha256"]
+    # لا نسخة من المصدر غير المعتمد داخل exports
+    assert not (ws / "exports" / "HDD-01").exists()
+
+
+def test_export_excludes_pii_and_duplicate_review(tmp_path):
+    from src.core.source_archive import export_workspace, sort_workspace
+
+    src = tmp_path / "CD-0003"
+    src.mkdir()
+    (src / "نظيف.txt").write_text("محتوى نظيف", encoding="utf-8")
+    (src / "نسخة.txt").write_text("محتوى نظيف", encoding="utf-8")
+    (src / "contact owner@example.com.txt").write_text("x", encoding="utf-8")
+    ws = tmp_path / "workspace"
+    ingest_source(src, ws, source_id="CD-0003")
+    _approve_rights(ws, "CD-0003", rights="public_domain")
+    sort_workspace(ws)
+    summary = export_workspace(ws)
+    # المرجعية وحدها تُصدَّر؛ المكرر وPII مستبعدان موثقين
+    assert summary["exported_files"] == 1
+    assert summary["exclusion_reasons"].get("review:duplicate_review") == 1
+    assert summary["exclusion_reasons"].get("review:pii_suspect") == 1
+    exported_names = [json.loads(line)["original_path"] for line in
+                      Path(summary["manifest_file"]).read_text(
+                          encoding="utf-8").splitlines() if line.strip()]
+    assert exported_names == ["نسخة.txt"] or exported_names == ["نظيف.txt"]
+
+
+def test_export_idempotent_and_rights_revocation(tmp_path, two_sources):
+    from src.core.source_archive import export_workspace, sort_workspace
+
+    _, _, ws = _ingest_both(tmp_path, two_sources)
+    _approve_rights(ws, "CD-0001")
+    sort_workspace(ws)
+    first = export_workspace(ws)
+    manifest_first = Path(first["manifest_file"]).read_text(encoding="utf-8")
+    second = export_workspace(ws)
+    manifest_second = Path(second["manifest_file"]).read_text(encoding="utf-8")
+    assert manifest_first == manifest_second
+    assert first["exported_files"] == second["exported_files"] == 4
+    # سحب اعتماد الحقوق بعد sort يوقف التصدير ويزيل الحزمة المدارة
+    _approve_rights(ws, "CD-0001", rights="unknown")
+    third = export_workspace(ws)
+    assert third["exported_files"] == 0
+    assert third["removed_stale_managed_files"] == 4
+    assert not list((ws / "exports" / "CD-0001" / "files").rglob("*.txt"))
+
+
+def test_export_before_sort_rejected(tmp_path, two_sources):
+    from src.core.source_archive import export_workspace
+
+    _, _, ws = _ingest_both(tmp_path, two_sources)
+    with pytest.raises(SourceArchiveError):
+        export_workspace(ws)
