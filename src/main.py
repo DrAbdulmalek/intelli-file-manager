@@ -31,6 +31,37 @@ def setup_logging(verbose: bool = False):
     )
 
 
+def _extract_subcommand_argv(parser: argparse.ArgumentParser, argv: list[str], command: str) -> list[str]:
+    """Return the original argument tokens after the selected subcommand.
+
+    argparse has already validated and converted these values for the outer
+    entry point. Re-serializing the Namespace loses option names, repeated
+    values, and the distinction between omitted defaults and explicit input.
+    Preserve the original tokens so AgentCLI's own parser receives the exact
+    subcommand invocation.
+    """
+    global_options = {
+        option: action
+        for action in parser._actions
+        for option in action.option_strings
+    }
+    index = 0
+    while index < len(argv):
+        token = argv[index]
+        option_token = token.split("=", 1)[0]
+        action = global_options.get(option_token)
+        if action is not None:
+            if "=" in token or action.nargs == 0:
+                index += 1
+            else:
+                index += 2
+            continue
+        if token == command:
+            return argv[index + 1 :]
+        index += 1
+    raise ValueError(f"subcommand token not found: {command}")
+
+
 def main():
     """نقطة الدخول الرئيسية"""
     from src import __version__
@@ -134,41 +165,9 @@ def main():
         from src.core.agent_cli import AgentCLI
         cli = AgentCLI()
 
-        # بناء قائمة الأوامر
-        cmd_args = [args.command]
-        if args.command == "source-archive":
-            # تمرير صريح بأسماء الخيارات: الحلقة العامة أدناه مصممة للأوامر
-            # القديمة الموضعية وتمرر قيم الخيارات الاختيارية بلا أسمائها،
-            # بينما كل خيارات أرشفة المصادر اختيارية ذات قيم (أو قوائم
-            # قابلة للتكرار) فتُمرر أسماؤها كما هي، والقوائم عنصراً عنصراً.
-            cmd_args.append(getattr(args, "sa_stage", None) or "")
-            for key, val in vars(args).items():
-                if key in ("command", "sa_stage", "verbose", "no_gui",
-                           "cli", "web", "config"):
-                    continue
-                if val is None or val is False:
-                    continue
-                flag = "--" + key.replace("_", "-")
-                if isinstance(val, bool):
-                    cmd_args.append(flag)
-                elif isinstance(val, (list, tuple)):
-                    for item in val:
-                        cmd_args.extend([flag, str(item)])
-                else:
-                    cmd_args.extend([flag, str(val)])
-        else:
-            # الحلقة العامة كما هي — لا تغيير سلوك للأوامر القائمة
-            for key in vars(args):
-                if key in ("command", "verbose", "no_gui", "cli", "web", "config"):
-                    continue
-                val = getattr(args, key)
-                if val is not None and val is not False:
-                    if isinstance(val, bool) and val:
-                        cmd_args.append(f"--{key.replace('_', '-')}")
-                    elif isinstance(val, bool):
-                        continue
-                    else:
-                        cmd_args.append(str(val))
+        # مرّر الرموز الأصلية كما كتبها المستخدم؛ إعادة بناء Namespace
+        # تفقد أسماء خيارات القيمة وتُمرّر القيم الافتراضية غير المطلوبة.
+        cmd_args = _extract_subcommand_argv(parser, sys.argv[1:], args.command)
 
         result = cli.execute_command(args.command, cmd_args[1:])
         if not result.get("success"):
