@@ -169,7 +169,7 @@ def main():
         # تفقد أسماء خيارات القيمة وتُمرّر القيم الافتراضية غير المطلوبة.
         cmd_args = _extract_subcommand_argv(parser, sys.argv[1:], args.command)
 
-        result = cli.execute_command(args.command, cmd_args[1:])
+        result = cli.execute_command(args.command, cmd_args)
         if not result.get("success"):
             print(f"\nخطأ: {result.get('error', 'غير معروف')}")
             sys.exit(1)
