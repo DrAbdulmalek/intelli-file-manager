@@ -320,16 +320,47 @@ class TestRulesApi:
         assert (docs / "invoice.txt").exists()
         assert not (docs / "Invoices" / "invoice.txt").exists()
 
-    def test_apply_without_approval_uses_all_planned(self, api_client, tmp_path):
-        """approved_files=None → تنفيذ كل المقترحات (السلوك الموثق)"""
+    def test_apply_without_approval_is_rejected(self, api_client, tmp_path):
+        """غياب approved_files يرفض الطلب ولا ينفّذ أي ملف"""
         docs = tmp_path / "docs2"
         docs.mkdir()
         (docs / "a.txt").write_text("invoice one", encoding="utf-8")
-        (docs / "b.txt").write_text("invoice two", encoding="utf-8")
         payload = dict(RULES_PAYLOAD, folder_path=str(docs))
         r = api_client.post("/api/rules/apply", json=payload)
-        assert r.status_code == 200
-        assert r.json()["applied"] == 2
+        assert r.status_code == 422, r.text
+        assert (docs / "a.txt").exists()
+        assert not (docs / "Invoices").exists()
+
+    def test_apply_unplanned_approval_is_rejected(self, api_client, tmp_path):
+        """الموافقة على مسار غير موجود في الخطة الحالية تُرفض بالكامل"""
+        docs = tmp_path / "docs-unplanned"
+        docs.mkdir()
+        (docs / "invoice.txt").write_text("invoice one", encoding="utf-8")
+        payload = dict(
+            RULES_PAYLOAD,
+            folder_path=str(docs),
+            approved_files=[str(docs / "not-planned.txt")],
+        )
+        r = api_client.post("/api/rules/apply", json=payload)
+        assert r.status_code == 400, r.text
+        assert (docs / "invoice.txt").exists()
+        assert not (docs / "Invoices").exists()
+
+    def test_apply_duplicate_approvals_are_rejected(self, api_client, tmp_path):
+        """المسار الموافق عليه مرتين لا يُفسَّر كموافقة مختلفة"""
+        docs = tmp_path / "docs-duplicate"
+        docs.mkdir()
+        (docs / "invoice.txt").write_text("invoice one", encoding="utf-8")
+        approved = str(docs / "invoice.txt")
+        payload = dict(
+            RULES_PAYLOAD,
+            folder_path=str(docs),
+            approved_files=[approved, approved],
+        )
+        r = api_client.post("/api/rules/apply", json=payload)
+        assert r.status_code == 422, r.text
+        assert (docs / "invoice.txt").exists()
+        assert not (docs / "Invoices").exists()
 
     def test_path_outside_sandbox_rejected(self, api_client, tmp_path):
         """مسار خارج الصندوق → 403"""
@@ -347,15 +378,13 @@ class TestRulesApi:
         r = api_client.post("/api/rules/dry-run", json=payload)
         assert r.status_code == 400
 
-    def test_empty_plan_after_filter_is_noop(self, api_client, tmp_path):
-        """approved_files قائمة فارغة → لا تنفيذ شيء (حماية المراجعة)"""
+    def test_empty_approval_list_is_rejected(self, api_client, tmp_path):
+        """قائمة الموافقات الفارغة مرفوضة قبل أي مسح أو تنفيذ"""
         docs = tmp_path / "docs4"
         docs.mkdir()
         (docs / "a.txt").write_text("invoice one", encoding="utf-8")
         payload = dict(RULES_PAYLOAD, folder_path=str(docs))
         r = api_client.post("/api/rules/apply", json=dict(payload, approved_files=[]))
-        assert r.status_code == 200
-        body = r.json()
-        assert body["applied"] == 0
-        assert body["planned_before_filter"] == 1
-        assert (docs / "a.txt").exists()  # لم يتحرك
+        assert r.status_code == 422, r.text
+        assert (docs / "a.txt").exists()
+        assert not (docs / "Invoices").exists()

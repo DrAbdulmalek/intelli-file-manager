@@ -215,7 +215,8 @@ class TestSafetyApi:
         docs = _make_docs(tmp_path)
         monkeypatch.setenv("IFM_DRY_RUN", "true")
         r = api_client.post("/api/rules/apply", json=dict(
-            RULES_PAYLOAD_BASE, folder_path=str(docs)))
+            RULES_PAYLOAD_BASE, folder_path=str(docs),
+            approved_files=[str(docs / "invoice.txt")]))
         assert r.status_code == 200, r.text
         body = r.json()
         assert body["dry_run"] is True
@@ -231,7 +232,8 @@ class TestSafetyApi:
         (docs / "invoice_b.txt").write_text("اثنان", encoding="utf-8")
         monkeypatch.setenv("IFM_MAX_OPS_PER_BATCH", "1")
         r = api_client.post("/api/rules/apply", json=dict(
-            RULES_PAYLOAD_BASE, folder_path=str(docs)))
+            RULES_PAYLOAD_BASE, folder_path=str(docs),
+            approved_files=[str(docs / "invoice_a.txt"), str(docs / "invoice_b.txt")]))
         assert r.status_code == 422, r.text
         body = r.json()
         assert body["error"] == "batch_too_large"
@@ -246,7 +248,8 @@ class TestSafetyApi:
         (docs / "invoice.txt").write_text("فاتورة", encoding="utf-8")
         monkeypatch.setenv("INTELLIFILE_PROTECTED_PATHS", str(docs / "Invoices"))
         r = api_client.post("/api/rules/apply", json=dict(
-            RULES_PAYLOAD_BASE, folder_path=str(docs)))
+            RULES_PAYLOAD_BASE, folder_path=str(docs),
+            approved_files=[str(docs / "invoice.txt")]))
         assert r.status_code == 403, r.text
         body = r.json()
         assert body["error"] == "protected_path"

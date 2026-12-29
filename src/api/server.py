@@ -192,9 +192,9 @@ class RulesDryRunRequest(BaseModel):
     recursive: bool = Field(True, description="مسح المجلدات الفرعية أيضًا")
 
 class RulesApplyRequest(RulesDryRunRequest):
-    approved_files: Optional[list[str]] = Field(
-        None,
-        description="المسارات الموافق عليها فقط (المراجعة قبل التنفيذ)؛ None = تنفيذ كل المقترحات",
+    approved_files: list[str] = Field(
+        ...,
+        description="المسارات الموافق عليها صراحة من خطة المعاينة؛ يجب أن تحتوي ملفًا واحدًا على الأقل",
     )
     undo_log_path: Optional[str] = Field(
         None, description="مسار سجل التراجع JSON (يجب أن يكون داخل المجلدات المسموحة)"
@@ -642,6 +642,18 @@ def create_app() -> FastAPI:
         from src.core.file_inventory import FileInventory
         from src.core.rule_engine import RuleEngine
 
+        # الموافقة الصريحة شرط سابق لأي مسح أو تنفيذ؛ لا توجد دلالة آمنة لـ None/[].
+        if not req.approved_files:
+            raise HTTPException(
+                status_code=422,
+                detail="يجب تقديم موافقة صريحة على ملف واحد على الأقل",
+            )
+        if len(set(req.approved_files)) != len(req.approved_files):
+            raise HTTPException(
+                status_code=422,
+                detail="قائمة الموافقات تحتوي مسارات مكررة",
+            )
+
         directory = _validate_path(req.folder_path)
         undo_path = None
         if req.undo_log_path:
@@ -653,11 +665,16 @@ def create_app() -> FastAPI:
         engine = RuleEngine(ruleset)
         plan = engine.dry_run(records, base_dir=str(directory))
         total_planned = len(plan.planned_actions)
-        if req.approved_files is not None:
-            approved = set(req.approved_files)
-            plan.planned_actions = [
-                p for p in plan.planned_actions if p.file_path in approved
-            ]
+        approved = set(req.approved_files)
+        planned_paths = {p.file_path for p in plan.planned_actions}
+        if not approved.issubset(planned_paths):
+            raise HTTPException(
+                status_code=400,
+                detail="الموافقة تتضمن مسارًا غير موجود في خطة المعاينة الحالية",
+            )
+        plan.planned_actions = [
+            p for p in plan.planned_actions if p.file_path in approved
+        ]
         # حواجز الأمان الموحدة (الجزء 7.3): dry_run أولًا — ثم الحجم — ثم المسارات المحمية
         safety = load_safety_settings()
         if safety.dry_run:
